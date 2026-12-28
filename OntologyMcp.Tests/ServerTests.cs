@@ -89,7 +89,9 @@ public class ServerTests
         var file = Path.Combine(t.Vault.Root, "settings.json");
         File.WriteAllText(file, """{ "model": "opus", "hooks": { "SessionStart": [ { "matcher": "startup", "hooks": [] } ], "Stop": [] } }""");
         Installer.AddHook(file);
-        Installer.AddHook(file); // again: nothing twice
+        var once = File.ReadAllText(file);
+        Installer.AddHook(file);
+        Assert.Equal(once, File.ReadAllText(file));
         var root = JsonNode.Parse(File.ReadAllText(file))!;
         Assert.Equal("opus", root["model"]!.GetValue<string>());
         Assert.Equal(3, root["hooks"]!["SessionStart"]!.AsArray().Count);
