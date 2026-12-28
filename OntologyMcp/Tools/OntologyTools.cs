@@ -61,7 +61,7 @@ public sealed class OntologyTools(Vault vault, LoadLog log, BackgroundLoop loop,
         [Description("What happened and why it matters")] string context,
         [Description("How to apply it next time")] string application,
         [Description("Philippe's exact words")] string quote,
-        [Description("The project name when it only holds there; 'technique' for code, git and tools; 'maison', 'entreprise' or 'chaine' for those subjects; 'global' only if it holds for any task")] string scope,
+        [Description("The project name when it only holds there; 'technique' for code, git and tools; 'agents' for fleets of sub-agents; 'maison', 'entreprise' or 'chaine' for those subjects; 'global' only if it holds for any task")] string scope,
         [Description("File name of the existing rule this restates")] string? repeats = null,
         [Description("True when the similar rules returned by a first call are different")] bool isNew = false) => Guard(() =>
     {

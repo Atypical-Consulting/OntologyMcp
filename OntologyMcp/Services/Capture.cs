@@ -205,7 +205,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         - moi/ : Philippe (identité, préférences, matériel, vie perso utile) ; entreprise/ : Atypical Consulting SRL (gestion, clients, finances)
         - projets/<projet>/ : un dossier par dépôt ; bsca/<projet>/ : tout ce qui concerne le client BSCA
         - chaine/ : la chaîne YouTube Atypical Craft (à ne pas confondre avec Atypical Consulting) ; maison/ : domotique, réseau, maison
-        - technique/ : savoir technique valable pour plusieurs projets
+        - technique/ : savoir technique valable pour plusieurs projets ; agents/ : sous-agents et travail en parallèle
         Une fiche a-propos.md par dossier de projet dit en une ligne ce qu'est le projet.
         Une fiche = un sujet, moins de 6 Ko. `description` : 120 caractères au plus, dit ce qu'on trouve dans la fiche.
         Écris en français, phrases courtes, dates absolues. Jamais de mot de passe, clé ou jeton : note seulement où il est rangé.
@@ -217,7 +217,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         Rends des listes vides si rien ne mérite d'être retenu : c'est le cas le plus fréquent.
 
         rules : une correction ou une préférence de travail exprimée par Philippe et valable au-delà de la tâche en cours.
-        - rule : une phrase à l'impératif, 120 caractères au plus. scope : le nom du projet si la règle n'a de sens que là ; "technique" pour le code, git et les outils ; "maison", "entreprise" ou "chaine" pour ces sujets ; "global" seulement si elle vaut pour n'importe quelle tâche.
+        - rule : une phrase à l'impératif, 120 caractères au plus. scope : le nom du projet si la règle n'a de sens que là ; "technique" pour le code, git et les outils ; "agents" pour les flottes de sous-agents ; "maison", "entreprise" ou "chaine" pour ces sujets ; "global" seulement si elle vaut pour n'importe quelle tâche.
         - Si elle redit une règle existante, mets son nom dans repeats et formule-la plus clairement.
         - Une consigne ponctuelle (« renomme ce bouton ») n'est pas une règle.
         notes : un fait durable que Philippe a énoncé ou validé (décision, contrainte, contexte, échéance).
