@@ -39,7 +39,7 @@ try
     switch (command)
     {
         case "init":
-            return Installer.Run(options, args.Skip(1).FirstOrDefault(a => !a.StartsWith('-')), args.Contains("--yes"), Console.Out);
+            return Installer.Run(options, args.Skip(1).FirstOrDefault(a => !a.StartsWith('-')), args.Contains("--yes"), args.Contains("--all-agents"), Console.Out);
 
         case "context":
             return Context();
@@ -135,7 +135,7 @@ static int Usage()
 {
     Console.Error.WriteLine("""
         ontology-mcp                                   serveur MCP (stdio)
-        ontology-mcp init [url] [--yes]                installe le coffre et branche les agents de cette machine
+        ontology-mcp init [url] [--yes] [--all-agents] installe le coffre et branche Claude Code (et Codex, OpenCode)
         ontology-mcp context [--hook]                  contexte de début de session
         ontology-mcp sync | lint | doctor
         ontology-mcp capture [--since-days N] [--max N] [--dry-run]

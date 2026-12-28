@@ -3,12 +3,12 @@ using System.Text.Json.Nodes;
 
 namespace OntologyMcp.Services;
 
-/// <summary>Per-machine setup: clones the vault and connects the agents found here.</summary>
+/// <summary>Per-machine setup: clones the vault and connects Claude Code, and Codex and OpenCode on request.</summary>
 internal static class Installer
 {
     private const string Hook = "ontology-mcp context --hook";
 
-    public static int Run(Options options, string? url, bool apply, TextWriter output)
+    public static int Run(Options options, string? url, bool apply, bool allAgents, TextWriter output)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var vault = new Vault(options);
@@ -38,7 +38,7 @@ internal static class Installer
         }
 
         var pointer = $"\n## Contexte de Philippe\n\nLis `{Path.Combine(vault.Root, Vault.Map)}` au début de chaque session, puis `{Path.Combine(vault.Root, "memory", "memory.md")}` : ce sont ses règles.\n";
-        foreach (var dir in new[] { Path.Combine(home, ".codex"), Path.Combine(home, ".config", "opencode") }.Where(Directory.Exists))
+        foreach (var dir in new[] { Path.Combine(home, ".codex"), Path.Combine(home, ".config", "opencode") }.Where(d => allAgents && Directory.Exists(d)))
         {
             var agents = Path.Combine(dir, "AGENTS.md");
             if (!File.Exists(agents) || !File.ReadAllText(agents).Contains(vault.Root, StringComparison.Ordinal))

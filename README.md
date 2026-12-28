@@ -18,7 +18,7 @@ Needs the .NET 11 SDK, git and, for automatic capture, a signed-in `claude` CLI.
 ```bash
 dotnet run build.cs -- install
 ontology-mcp init https://github.com/<you>/<vault>.git        # shows what would change
-ontology-mcp init https://github.com/<you>/<vault>.git --yes
+ontology-mcp init https://github.com/<you>/<vault>.git --yes  # add --all-agents for Codex and OpenCode
 ```
 
 ## Commands
