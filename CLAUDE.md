@@ -10,6 +10,7 @@ personal data here, tests included.
 - `Services/GitSync.cs`: merge, never rebase. Network calls stay outside the vault lock.
 - `Services/Rules.cs`: rules must stay readable by `adr-mcp` (see `docs/adr/0002`).
 - `Services/ClaudeTranscriptReader.cs`: the only code that knows Claude Code's private transcript format.
+- `Services/Dream.cs`: the model only groups and words rules; survivor, scope and quotes are decided in code.
 - `Services/Capture.cs`: a change without an exact quote of the owner is rejected in code, not in the prompt.
 
 The code must run on Windows: no shell, no POSIX path, `/` in vault paths, LF files.

@@ -9,6 +9,8 @@ Markdown (the *vault*), so it outlives any agent.
   is a failure: the rule is widened if the agent never received it, or made critical if it was ignored.
 - **It feeds itself.** The server reads finished Claude Code conversations and keeps what matters.
   Every change must quote the owner's own words; the code checks it.
+- **It dreams.** Once a day at most, when rules have changed, it rereads them all and merges those that say the
+  same thing. Quotes are kept, each merge is one commit, and a merge you revert is never tried again.
 - **Several machines.** Each write is a commit. Machines merge through git, offline included.
 
 ## Architecture

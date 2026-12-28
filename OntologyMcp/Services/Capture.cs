@@ -27,6 +27,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         using var only = FileLock.Try(Path.Combine(options.StateDir, "capture.lock"));
         if (only is null || DateTimeOffset.UtcNow - Load().LastRun < Idle) return;
         Run(null, 5, dryRun: false, ct);
+        if (LastError is null && Dream.RunIfDue(options, vault, extractor, ct) is { Count: > 0 } dreamt) Journal("rêve", dreamt);
     }
 
     /// <summary>Command line entry point: waits for a background run to end first.</summary>
