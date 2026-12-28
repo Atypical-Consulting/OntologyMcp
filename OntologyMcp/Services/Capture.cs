@@ -133,7 +133,11 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
                 vault.Save(new Note { Path = path, Title = n.Title, Description = Text.OneLine(n.Description, 120), Body = body, Updated = t.At, Source = $"conversation {talk.Session}" });
                 return $"Note : {path}";
             });
-            foreach (var r in x.Retire) Try(r.Path, r.Quote, 2, _ => vault.Retire(CheckedPath(r.Path), r.Reason));
+            foreach (var r in x.Retire) Try(r.Path, r.Quote, 2, t =>
+            {
+                var path = CheckedPath(r.Path);
+                return vault.Load(path).Updated > t.At ? $"{path} : plus récent que la conversation, inchangé." : vault.Retire(path, r.Reason);
+            });
             return 0;
 
             void Try(string what, string quote, int min, Func<Turn, string> write)

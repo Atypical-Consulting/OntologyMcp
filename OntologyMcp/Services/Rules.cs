@@ -127,8 +127,15 @@ public static partial class Rules
     private static RuleResult Repeat(Vault vault, LoadLog log, Note rule, Correction c, string scope)
     {
         var at = c.At ?? DateTimeOffset.UtcNow;
-        var lines = Occurrences(rule).Append(Line(at, c.Quote));
+        var lines = Occurrences(rule).Append(Line(at, c.Quote)).Order(StringComparer.Ordinal);
         rule.Body = MarkdownSections.SetSection(rule.Body, History, string.Join("\n", lines));
+
+        if (at < rule.Updated)
+        {
+            // Said before the rule took its current form, e.g. in an old conversation read late: not a failure of the memory.
+            vault.Save(rule);
+            return new(RuleOutcome.Repeated, $"Correction plus ancienne ajoutée à {rule.Path}.", rule.Path);
+        }
 
         string cause;
         var current = ScopeOf(rule);
@@ -145,7 +152,7 @@ public static partial class Rules
             cause = "elle était connue mais pas suivie, elle devient critique et est reformulée";
         }
 
-        rule.Updated = at > rule.Updated ? at : rule.Updated;
+        rule.Updated = at;
         vault.Save(rule);
         return new(RuleOutcome.Repeated, $"Échec de mémoire : {rule.Path} corrigée {Count(rule)} fois ; {cause}.", rule.Path);
     }
