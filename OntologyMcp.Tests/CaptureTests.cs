@@ -124,4 +124,19 @@ public class CaptureTests
             return Fail ? throw new InvalidOperationException("limite atteinte") : Answer;
         }
     }
+
+    [Fact]
+    public void A_conversation_open_at_the_first_run_is_read_from_its_start_and_logged()
+    {
+        using var t = new TestVault(git: false);
+        var fake = new FakeExtractor(t.Options);
+        var capture = new Capture(t.Options, t.Vault, t.Log, fake);
+        // The machine was connected after the message, while the conversation was still open.
+        Directory.CreateDirectory(t.Options.StateDir);
+        File.WriteAllText(Path.Combine(t.Options.StateDir, "capture.json"), JsonSerializer.Serialize(new { Since = At.AddMinutes(1) }));
+        t.Transcript("s1", Human("Le projet Koine cible .NET 11"));
+        capture.RunNow(null, 5, false, default);
+        Assert.Contains("cible .NET 11", Assert.Single(fake.Prompts));
+        Assert.Contains("s1 Rien à retenir.", File.ReadAllText(Path.Combine(t.Options.StateDir, "capture.log")));
+    }
 }

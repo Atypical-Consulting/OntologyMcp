@@ -40,7 +40,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
     {
         var state = Load();
         var report = new List<string>();
-        // First run: start from now. Older conversations are covered by the memory import, or by --since.
+        // First run: only conversations still active from now on. Finished ones are covered by the memory import, or by --since-days.
         if (state.Since == default) state.Since = DateTimeOffset.UtcNow;
         var from = since ?? state.Since;
         state.LastRun = DateTimeOffset.UtcNow;
@@ -54,17 +54,24 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         {
             ct.ThrowIfCancellationRequested();
             var id = Path.GetFileNameWithoutExtension(file.Name);
-            var after = state.Done.GetValueOrDefault(id);
-            var talk = ClaudeTranscriptReader.Read(file.FullName, after > from ? after : from);
+            // A conversation already open at the first run is read from its start, or what was said before would be lost.
+            var after = state.Done.TryGetValue(id, out var done) ? done : since ?? default;
+            var talk = ClaudeTranscriptReader.Read(file.FullName, after);
             if (talk.Turns.Count > 0)
             {
                 if (max-- <= 0) break;
-                try { report.AddRange(Process(talk, dryRun, ct)); }
+                try
+                {
+                    var lines = Process(talk, dryRun, ct);
+                    report.AddRange(lines);
+                    if (!dryRun) Journal(id, lines.Count > 0 ? lines : ["Rien à retenir."]);
+                }
                 catch (Exception e) when (e is InvalidOperationException or JsonException or VaultException)
                 {
                     // Not marked as done: retried at the next cycle, e.g. after a usage limit.
                     state.LastError = $"{DateTimeOffset.UtcNow:u} {e.Message}";
                     report.Add($"{id} : {e.Message}");
+                    if (!dryRun) Journal(id, [e.Message]);
                     break;
                 }
             }
@@ -77,6 +84,11 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         if (!dryRun) Store(state);
         return report;
     }
+
+    // The background run has no console: without this, a rejected change leaves no trace.
+    // ponytail: never rotated, one short line per change; trim it if it ever grows.
+    private void Journal(string id, IEnumerable<string> lines) =>
+        File.AppendAllLines(Path.Combine(options.StateDir, "capture.log"), lines.Select(l => $"{DateTimeOffset.UtcNow:u} {id} {l}"));
 
     private List<string> Process(Conversation talk, bool dryRun, CancellationToken ct)
     {
