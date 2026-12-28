@@ -99,7 +99,8 @@ int Context()
     try { vault.Git.Sync(TimeSpan.FromSeconds(3), push: false); }
     catch (VaultException e) { Console.Error.WriteLine(e.Message); }
 
-    var (text, loaded) = ContextBuilder.Build(vault, Project.Of(vault, cwd));
+    var (text, loaded) = ContextBuilder.Build(vault, Project.Of(vault, cwd), int.Parse(Value("--part") ?? "1", CultureInfo.InvariantCulture));
+    if (loaded.Count == 0 && text.Length == 0) return 0; // everything fitted in part 1
     log.Add(session, cwd, loaded);
     Console.WriteLine(hook
         ? JsonSerializer.Serialize(new { hookSpecificOutput = new { hookEventName = "SessionStart", additionalContext = text } })
@@ -136,7 +137,7 @@ static int Usage()
     Console.Error.WriteLine("""
         ontology-mcp                                   serveur MCP (stdio)
         ontology-mcp init [url] [--yes] [--all-agents] installe le coffre et branche Claude Code (et Codex, OpenCode)
-        ontology-mcp context [--hook]                  contexte de début de session
+        ontology-mcp context [--hook] [--part 2]       contexte de début de session, puis la suite des règles
         ontology-mcp sync | lint | doctor
         ontology-mcp capture [--since-days N] [--max N] [--dry-run]
         ontology-mcp import claude

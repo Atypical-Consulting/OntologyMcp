@@ -101,6 +101,31 @@ public class RulesTests
     }
 
     [Fact]
+    public void Every_rule_is_loaded_once_over_two_parts_general_ones_first()
+    {
+        using var t = new TestVault(git: false);
+        foreach (var (scope, count) in new[] { ("technique", 95), ("koine", 23), ("global", 25) })
+        {
+            for (var i = 0; i < count; i++)
+                t.Vault.Save(Rules.New($"Règle {scope} {i} : fais toujours ce qui est demandé avant de passer à la suite", "", "", "- x", scope, DateTimeOffset.UtcNow, "test"));
+        }
+
+        var project = new Project("koine", "projets/koine", ["koine", "technique", "global"]);
+        var (one, two) = (ContextBuilder.Build(t.Vault, project), ContextBuilder.Build(t.Vault, project, 2));
+        Assert.All(new[] { one, two }, p => Assert.True(p.Text.Length <= ContextBuilder.Budget, $"{p.Text.Length}"));
+        Assert.Equal(143, one.Loaded.Concat(two.Loaded).Distinct().Count());
+        Assert.Equal(143, one.Loaded.Count + two.Loaded.Count);
+        Assert.All(one.Loaded.Take(25), n => Assert.Contains("regle-global", n));
+        Assert.All(one.Loaded.Skip(25).Take(23), n => Assert.Contains("regle-koine", n));
+        Assert.Equal("", ContextBuilder.Build(t.Vault, new(null, "", ["global"]), 2).Text);
+
+        t.Log.Add("s", "/x", one.Loaded);
+        t.Log.Add("s", "/x", two.Loaded);
+        Assert.True(t.Log.WasLoaded(one.Loaded[0], "s", null));
+        Assert.True(t.Log.WasLoaded(two.Loaded[0], "s", null));
+    }
+
+    [Fact]
     public void A_rule_rewritten_by_adr_mcp_is_still_understood()
     {
         var n = Note.Parse("memory/20261228-x.md", "---\nid: 1\ntitle: X\nstatus: accepted\ndate: 2026-12-28\ntags:\n- scope:koine\n---\n\n# X\n\n## Corrections\n\n- 2026-12-28 : « un »\n");

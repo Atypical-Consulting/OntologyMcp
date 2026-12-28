@@ -8,7 +8,7 @@ Markdown (the *vault*), so it outlives any agent.
 - **A correction becomes a rule.** Rules are ADR files in `memory/`. Giving the same correction twice
   is a failure: the rule is widened if the agent never received it, or made critical if it was ignored.
 - **It feeds itself.** The server reads finished Claude Code conversations and keeps what matters.
-  Every change must quote the owner's own words; the code checks it.
+  Every change must quote the owner's own words; the code checks the quote and keeps it in the note.
 - **It dreams.** Once a day at most, when rules have changed, it rereads them all and merges those that say the
   same thing. Quotes are kept, each merge is one commit, and a merge you revert is never tried again.
 - **Several machines.** Each write is a commit. Machines merge through git, offline included.
@@ -18,7 +18,8 @@ Markdown (the *vault*), so it outlives any agent.
 ![Claude Code calls the MCP server over stdio; every write goes through Vault.Write into the Markdown vault, and a background loop syncs it with the git remote and captures finished conversations](docs/architecture.svg)
 
 - **Read.** At session start, a hook runs `ontology-mcp context --hook`: it fetches the remote (3 s at most), then
-  injects the rules that apply to the current project and a short map. The agent opens notes on demand.
+  injects the rules that apply to the current project and a short map. Claude Code caps each hook, so a second one
+  (`--part 2`) brings the rules that did not fit. The agent opens notes on demand.
 - **Write.** The three writing tools and capture share `Vault.Write`: cross-process lock, change, indexes rebuilt,
   one commit. Notes that look like they hold a secret are refused.
 - **Background.** Every ten minutes and after each tool write, the server syncs with the remote. It also reads
@@ -41,7 +42,7 @@ ontology-mcp init https://github.com/<you>/<vault>.git --yes  # add --all-agents
 | Command | Purpose |
 |---|---|
 | `ontology-mcp` | MCP server over stdio: `search`, `read`, `remember`, `record_correction`, `retire` |
-| `context [--hook]` | What an agent receives at session start (9,500 characters at most) |
+| `context [--hook] [--part 2]` | What an agent receives at session start, in two parts of 9,500 characters at most |
 | `sync` / `lint` / `doctor` | Exchange with the remote / check the vault / health and repeated corrections |
 | `capture [--since-days N] [--max N] [--dry-run]` | Read past conversations now |
 | `import claude`, `import <folder> --as-of DATE [--label NAME]` | Load existing notes, safe to run again |

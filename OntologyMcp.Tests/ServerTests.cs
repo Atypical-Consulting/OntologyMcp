@@ -89,9 +89,11 @@ public class ServerTests
         var file = Path.Combine(t.Vault.Root, "settings.json");
         File.WriteAllText(file, """{ "model": "opus", "hooks": { "SessionStart": [ { "matcher": "startup", "hooks": [] } ], "Stop": [] } }""");
         Installer.AddHook(file);
+        Installer.AddHook(file); // again: nothing twice
         var root = JsonNode.Parse(File.ReadAllText(file))!;
         Assert.Equal("opus", root["model"]!.GetValue<string>());
-        Assert.Equal(2, root["hooks"]!["SessionStart"]!.AsArray().Count);
+        Assert.Equal(3, root["hooks"]!["SessionStart"]!.AsArray().Count);
+        Assert.EndsWith("--part 2", root["hooks"]!["SessionStart"]![2]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.NotNull(root["hooks"]!["Stop"]);
         Assert.True(File.Exists(file + ".ontology.bak"));
     }

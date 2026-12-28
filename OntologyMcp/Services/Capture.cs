@@ -6,6 +6,7 @@ namespace OntologyMcp.Services;
 /// <summary>Turns finished conversations into notes and rules.</summary>
 public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor extractor)
 {
+    private const string Quotes = "Citations";
     private const int MaxPrompt = 60_000;
     private static readonly TimeSpan Idle = TimeSpan.FromMinutes(10);
 
@@ -121,15 +122,20 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
             foreach (var n in x.Notes) Try(n.Path, n.Quote, 2, t =>
             {
                 var path = CheckedPath(n.Path);
-                var body = n.Body;
+                var (body, said) = (n.Body, new List<string>());
                 if (vault.Exists(path))
                 {
                     var current = vault.Load(path);
                     if (current.Updated > t.At) return $"{path} : plus récent que la conversation, inchangé.";
+                    said = Rules.Quotes(current.Body, Quotes);
                     // The model did not see the current text: add to it rather than overwrite it.
                     if (!shown.Contains(path)) body = $"{current.Body.Trim()}\n\n## Ajout du {t.At:yyyy-MM-dd}\n\n{n.Body.Trim()}";
                 }
 
+                // A summary loses nuances ("for now", "maybe"): the owner's words stay next to it, as he said them.
+                // ponytail: the last five, git keeps the others.
+                if (n.Quote.Trim().Length >= 8) said.Add(Rules.Line(t.At, n.Quote));
+                if (said.Count > 0) body = MarkdownSections.SetSection(body, Quotes, string.Join("\n", said.Distinct().TakeLast(5)));
                 vault.Save(new Note { Path = path, Title = n.Title, Description = Text.OneLine(n.Description, 120), Body = body, Updated = t.At, Source = $"conversation {talk.Session}" });
                 return $"Note : {path}";
             });
@@ -238,6 +244,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         - Si elle redit une règle existante, mets son nom dans repeats et formule-la plus clairement.
         - Une consigne ponctuelle (« renomme ce bouton ») n'est pas une règle.
         notes : un fait durable que Philippe a énoncé ou validé (décision, contrainte, contexte, échéance).
+        - Garde ce qui est provisoire ou incertain comme tel (« en ce moment », « peut-être »).
         - Pas l'avancement du code, ni ce que le dépôt ou git disent déjà.
         - Pour une fiche fournie en entier, rends son texte complet mis à jour. Préfère la mettre à jour plutôt qu'en créer une autre.
         retire : une fiche existante que Philippe déclare fausse ou périmée.
