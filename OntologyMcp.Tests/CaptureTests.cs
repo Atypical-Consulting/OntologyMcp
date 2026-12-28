@@ -127,6 +127,21 @@ public class CaptureTests
     }
 
     [Theory]
+    [InlineData("-Users-x-Repositories-dotnet-Koine", "projets/koine")]
+    [InlineData("-Users-x-Repositories-phmatray-private-atypical-craft", "projets/atypical-craft")]
+    [InlineData("-Users-x-Repositories-GameboyEmulator", "projets/gameboyemulator")]
+    public void Memories_of_a_deleted_clone_go_to_the_folder_of_its_repository(string folder, string expected)
+    {
+        using var t = new TestVault(git: false);
+        var memory = Path.Combine(t.Options.ClaudeDirs[0], "projects", folder, "memory");
+        Directory.CreateDirectory(memory);
+        File.WriteAllText(Path.Combine(memory, "a.md"), "fait");
+        var fake = new FakeExtractor(t.Options);
+        new Importer(t.Options, t.Vault, fake).Claude(_ => { }, default);
+        Assert.Contains($"dossier=\"{expected}\"", Assert.Single(fake.Prompts));
+    }
+
+    [Theory]
     [InlineData("""{"is_error":false,"structured_output":{"notes":[],"rules":[{"rule":"r","context":"c","application":"a","quote":"q","scope":"global"}],"retire":[]}}""")]
     [InlineData("""Voici : {"notes":[],"rules":[{"rule":"r","context":"c","application":"a","quote":"q","scope":"global"}],"retire":[]}""")]
     public void The_answer_can_come_from_claude_or_another_cli(string output) => Assert.Equal("r", Assert.Single(Extractor.Parse(output).Rules).Rule);
