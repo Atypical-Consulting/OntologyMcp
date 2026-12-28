@@ -109,4 +109,10 @@ public class VaultTests
     [InlineData("https://github.com/Atypical-Consulting/Koine", "/tmp/other-name", "projets/langages/koine")]
     public void A_project_is_known_by_its_remote(string remote, string cwd, string folder) =>
         Assert.Equal(folder, Project.Of(["projets/langages/koine/a-propos.md", "moi/x.md"], remote, cwd).Folder);
+
+    [Theory]
+    [InlineData("/Users/philippe/repo/bsca", "bsca")]
+    [InlineData("/Users/philippe", "")]
+    public void A_client_folder_outside_any_repository_stays_with_the_client(string cwd, string folder) =>
+        Assert.Equal(folder, Project.Outside([], cwd).Folder);
 }

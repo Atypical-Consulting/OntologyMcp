@@ -22,12 +22,10 @@ internal static class Installer
                 return 1;
             }
 
-            steps.Add(($"cloner {url} dans {vault.Root}", () =>
-            {
-                Must("git", "clone", "-q", url, vault.Root);
-                Seed(vault);
-            }));
+            steps.Add(($"cloner {url} dans {vault.Root}", () => Must("git", "clone", "-q", url, vault.Root)));
         }
+
+        if (!File.Exists(vault.Full(".gitattributes"))) steps.Add(("préparer le coffre s'il est vide", () => Seed(vault)));
 
         foreach (var dir in options.ClaudeDirs.Where(Directory.Exists))
         {

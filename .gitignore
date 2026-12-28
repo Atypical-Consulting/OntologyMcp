@@ -23,3 +23,6 @@ nupkg/
 ## tagout lifecycle kit (local-only: telemetry and agent worktrees)
 .claude/decision-events.jsonl
 .claude/worktrees/
+
+## Archify pages (generated)
+.archify/

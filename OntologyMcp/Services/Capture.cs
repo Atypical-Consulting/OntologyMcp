@@ -152,7 +152,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         var related = Search.Find([.. notes.Where(n => n.Folder != Vault.Rules)], $"{project.Name} {said}", 6)
             .Select(h => vault.Load(h.Path)).Where(n => n.Body.Length < 8000 && !options.IsExcluded(n.Path)).ToList();
         var sb = new StringBuilder(Instructions);
-        sb.Append($"\n\n<projet nom=\"{project.Name ?? "aucun"}\" dossier=\"{(project.Name is null ? "aucun" : project.Folder)}\"/>\n");
+        sb.Append($"\n\n<projet nom=\"{project.Name ?? "aucun"}\" dossier=\"{(project.Folder.Length == 0 ? "aucun" : project.Folder)}\"/>\n");
         sb.Append(VaultSummary(notes, project));
         foreach (var n in related) sb.Append($"\n<fiche chemin=\"{n.Path}\" titre=\"{n.Title}\">\n{n.Body}</fiche>\n");
         sb.Append("\n<conversation>\n");

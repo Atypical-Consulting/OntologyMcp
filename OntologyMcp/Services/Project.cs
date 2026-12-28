@@ -11,7 +11,7 @@ public sealed record Project(string? Name, string Folder, IReadOnlyList<string> 
             remote = Shell.Run(["git", "remote", "get-url", "origin"], cwd, timeout: TimeSpan.FromSeconds(5)) is { Ok: true } r ? r.Out.Trim() : "";
             if (remote.Length == 0 && Shell.Run(["git", "rev-parse", "--show-toplevel"], cwd, timeout: TimeSpan.FromSeconds(5)) is { Ok: true } top)
                 cwd = top.Out.Trim();
-            else if (remote.Length == 0 && !Directory.Exists(Path.Combine(cwd, ".git"))) return new(null, "", [Rules.Global]);
+            else if (remote.Length == 0 && !Directory.Exists(Path.Combine(cwd, ".git"))) return Outside(vault.Paths(), cwd);
         }
 
         return Of(vault.Paths(), remote, cwd);
@@ -28,16 +28,27 @@ public sealed record Project(string? Name, string Folder, IReadOnlyList<string> 
         if (source.EndsWith(".git", StringComparison.Ordinal)) source = source[..^4];
         var name = Text.Slug(source.Split('/', ':')[^1]);
 
-        var folders = vaultPaths.Where(p => p.Contains('/')).Select(p => p[..p.LastIndexOf('/')]).Distinct().ToList();
+        var folders = Folders(vaultPaths);
         var folder = folders.FirstOrDefault(f => f.Contains('/') && f.Split('/')[^1] == name);
         if (folder is null)
         {
             // An unknown repo goes under the client folder named in its remote or path (bsca.ghe.com -> bsca/).
-            var words = Text.Fold($"{remote} {cwd}").Split('/', ':', '.', '@', '\\', ' ').ToHashSet();
-            var client = folders.Select(f => f.Split('/')[0]).Append("bsca").Distinct().FirstOrDefault(words.Contains) ?? "projets";
-            folder = $"{client}/{name}";
+            folder = $"{Client(folders, $"{remote} {cwd}") ?? "projets"}/{name}";
         }
 
         return new(name, folder, [.. folder.Split('/').Where(s => s != "projets").Reverse(), Rules.Global]);
+    }
+
+    /// <summary>A folder that is not in a repository: no project, but maybe a client.</summary>
+    internal static Project Outside(IEnumerable<string> vaultPaths, string cwd) =>
+        Client(Folders(vaultPaths), cwd) is { } client ? new(null, client, [client, Rules.Global]) : new(null, "", [Rules.Global]);
+
+    private static List<string> Folders(IEnumerable<string> paths) =>
+        [.. paths.Where(p => p.Contains('/')).Select(p => p[..p.LastIndexOf('/')]).Distinct()];
+
+    private static string? Client(List<string> folders, string source)
+    {
+        var words = Text.Fold(source).Split('/', ':', '.', '@', '\\', ' ').ToHashSet();
+        return folders.Select(f => f.Split('/')[0]).Append("bsca").Distinct().FirstOrDefault(words.Contains);
     }
 }

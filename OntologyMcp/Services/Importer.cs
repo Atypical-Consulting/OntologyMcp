@@ -45,7 +45,14 @@ public sealed class Importer(Options options, Vault vault, Extractor extractor)
         // Grouping by project folder merges the same repository opened from two paths. Newest last: it wins.
         var batches = todo.GroupBy(i => i.Project.Folder).OrderBy(g => g.Key, StringComparer.Ordinal)
             .SelectMany(g => Batches(g.OrderBy(i => i.At))).ToList();
-        for (var i = 0; i < batches.Count; i++)
+        var gate = new Lock();
+        // General notes first: their rules are then known when the project batches run side by side.
+        var general = batches.TakeWhile(b => b[0].Project.Folder.Length == 0).Count();
+        for (var i = 0; i < general; i++) One(i);
+        Parallel.For(general, batches.Count, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, One);
+        return report;
+
+        void One(int i)
         {
             ct.ThrowIfCancellationRequested();
             var batch = batches[i];
@@ -54,17 +61,18 @@ public sealed class Importer(Options options, Vault vault, Extractor extractor)
             try { x = extractor.Run(Prompt(batch, label), ct); }
             catch (Exception e) when (e is InvalidOperationException or JsonException)
             {
-                report.Add($"Lot {i + 1} en échec, relance la commande : {e.Message}");
-                continue;
+                lock (gate) report.Add($"Lot {i + 1} en échec, relance la commande : {e.Message}");
+                return;
             }
 
-            report.AddRange(Apply(x, batch, label));
-            done.UnionWith(batch.Select(b => Hash(b.Text)));
-            Directory.CreateDirectory(options.StateDir);
-            File.WriteAllText(StatePath, JsonSerializer.Serialize(done));
+            lock (gate)
+            {
+                report.AddRange(Apply(x, batch, label));
+                done.UnionWith(batch.Select(b => Hash(b.Text)));
+                Directory.CreateDirectory(options.StateDir);
+                File.WriteAllText(StatePath, JsonSerializer.Serialize(done));
+            }
         }
-
-        return report;
     }
 
     private List<string> Apply(Extraction x, List<Item> batch, string label)
@@ -78,6 +86,7 @@ public sealed class Importer(Options options, Vault vault, Extractor extractor)
                 Try(r.Rule, () =>
                 {
                     var scope = string.IsNullOrWhiteSpace(r.Scope) ? Rules.Global : Text.Slug(r.Scope);
+                    if (options.IsExcluded(scope)) throw new VaultException($"portée {scope} exclue.");
                     var twin = vault.All().Where(Rules.IsActive).FirstOrDefault(n => Rules.ScopeOf(n) == scope && Text.Similarity(n.Title, r.Rule) >= 0.8);
                     if (twin is not null) return;
                     var note = Rules.New(r.Rule, r.Context, r.Application, $"- {at:yyyy-MM-dd} : importée ({label})", scope, at, label);
@@ -130,7 +139,7 @@ public sealed class Importer(Options options, Vault vault, Extractor extractor)
 
             {Capture.Layout}
 
-            <projet nom="{batch[0].Project.Name ?? "aucun"}" dossier="{(batch[0].Project.Name is null ? "aucun" : batch[0].Project.Folder)}"/>
+            <projet nom="{batch[0].Project.Name ?? "aucun"}" dossier="{(batch[0].Project.Folder.Length == 0 ? "aucun" : batch[0].Project.Folder)}"/>
 
             """);
         sb.Append(Capture.VaultSummary(vault.All(), batch[0].Project));
