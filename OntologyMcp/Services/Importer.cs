@@ -174,7 +174,9 @@ public sealed class Importer(Options options, Vault vault, Extractor extractor)
         }
 
         var name = Path.GetFileName(projectDir);
-        foreach (var marker in new[] { "-public-", "-private-", "-bsca-", "-github-", "-phmatray-", "-atyp-", "-Atypical-Consulting-", "-repo-" })
+        foreach (var marker in new[] { "-public-", "-private-", "-bsca-", "-github-",
+                     "-Repositories-claude-projects-", "-Repositories-customers-", "-Repositories-dotnet-", "-Repositories-javascript-", "-Repositories-NuGetMonorepo-",
+                     "-Repositories-python-", "-Repositories-rust-", "-Repositories-swift-", "-Repositories-", "-phmatray-", "-atyp-", "-Atypical-Consulting-", "-repo-" })
         {
             var at = name.LastIndexOf(marker, StringComparison.Ordinal);
             if (at > 0) return name[..at].Replace('-', '/') + marker.Replace('-', '/') + name[(at + marker.Length)..].Split("--claude-worktrees")[0];

@@ -60,6 +60,9 @@ public sealed class GitSync(Vault vault)
     /// <summary>Commits waiting to be pushed, or null when there is no upstream.</summary>
     public int? Unpushed() => Git("rev-list", "--count", "@{u}..HEAD") is { Ok: true } r && int.TryParse(r.Out, out var n) ? n : null;
 
+    /// <summary>Full messages of the commits matching a pattern.</summary>
+    internal string Messages(string grep) => Git("log", "--format=%B", $"--grep={grep}").Out;
+
     private void Merge(string upstream)
     {
         var merge = Git("merge", "-q", "--no-edit", upstream);

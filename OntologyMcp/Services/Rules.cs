@@ -100,6 +100,16 @@ public static partial class Rules
         winner.Tags = [.. winner.Tags.Union(loser.Tags.Where(t => t.StartsWith("level:", StringComparison.Ordinal)))];
     }
 
+    internal static void Rescope(Note rule, string scope) =>
+        rule.Tags = [.. rule.Tags.Where(t => !t.StartsWith("scope:", StringComparison.Ordinal)), $"scope:{scope}"];
+
+    internal static void Reword(Note rule, string text)
+    {
+        rule.Title = Text.OneLine(text, 160);
+        rule.Body = MarkdownSections.SetSection(rule.Body, "Decision", text);
+        rule.Body = H1().Replace(rule.Body, _ => $"# {rule.Title}", 1);
+    }
+
     private static RuleResult Create(Vault vault, Correction c, string scope)
     {
         var at = c.At ?? DateTimeOffset.UtcNow;
@@ -117,27 +127,32 @@ public static partial class Rules
     private static RuleResult Repeat(Vault vault, LoadLog log, Note rule, Correction c, string scope)
     {
         var at = c.At ?? DateTimeOffset.UtcNow;
-        var lines = Occurrences(rule).Append(Line(at, c.Quote));
+        var lines = Occurrences(rule).Append(Line(at, c.Quote)).Order(StringComparer.Ordinal);
         rule.Body = MarkdownSections.SetSection(rule.Body, History, string.Join("\n", lines));
+
+        if (at < rule.Updated)
+        {
+            // Said before the rule took its current form, e.g. in an old conversation read late: not a failure of the memory.
+            vault.Save(rule);
+            return new(RuleOutcome.Repeated, $"Correction plus ancienne ajoutée à {rule.Path}.", rule.Path);
+        }
 
         string cause;
         var current = ScopeOf(rule);
         if (current != Global && current != scope && !log.WasLoaded(rule.Name, c.Session, c.Cwd))
         {
-            rule.Tags = [.. rule.Tags.Where(t => !t.StartsWith("scope:", StringComparison.Ordinal)), $"scope:{Global}"];
+            Rescope(rule, Global);
             cause = $"elle ne valait que pour {current}, elle devient globale";
         }
         else
         {
             if (!IsCritical(rule)) rule.Tags.Add("level:critical");
             // The wording did not work: take the new one.
-            rule.Title = Text.OneLine(c.Rule, 160);
-            rule.Body = MarkdownSections.SetSection(rule.Body, "Decision", c.Rule);
-            rule.Body = H1().Replace(rule.Body, _ => $"# {rule.Title}", 1);
+            Reword(rule, c.Rule);
             cause = "elle était connue mais pas suivie, elle devient critique et est reformulée";
         }
 
-        rule.Updated = at > rule.Updated ? at : rule.Updated;
+        rule.Updated = at;
         vault.Save(rule);
         return new(RuleOutcome.Repeated, $"Échec de mémoire : {rule.Path} corrigée {Count(rule)} fois ; {cause}.", rule.Path);
     }

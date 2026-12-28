@@ -9,7 +9,22 @@ Markdown (the *vault*), so it outlives any agent.
   is a failure: the rule is widened if the agent never received it, or made critical if it was ignored.
 - **It feeds itself.** The server reads finished Claude Code conversations and keeps what matters.
   Every change must quote the owner's own words; the code checks it.
+- **It dreams.** Once a day at most, when rules have changed, it rereads them all and merges those that say the
+  same thing. Quotes are kept, each merge is one commit, and a merge you revert is never tried again.
 - **Several machines.** Each write is a commit. Machines merge through git, offline included.
+
+## Architecture
+
+![Claude Code calls the MCP server over stdio; every write goes through Vault.Write into the Markdown vault, and a background loop syncs it with the git remote and captures finished conversations](docs/architecture.svg)
+
+- **Read.** At session start, a hook runs `ontology-mcp context --hook`: it fetches the remote (3 s at most), then
+  injects the rules that apply to the current project and a short map. The agent opens notes on demand.
+- **Write.** The three writing tools and capture share `Vault.Write`: cross-process lock, change, indexes rebuilt,
+  one commit. Notes that look like they hold a secret are refused.
+- **Background.** Every ten minutes and after each tool write, the server syncs with the remote. It also reads
+  conversations idle for ten minutes and asks `claude -p` what to keep. It only runs while a session is open.
+
+The reasons are in [`docs/adr/`](docs/adr).
 
 ## Install (macOS, Windows, Linux)
 

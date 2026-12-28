@@ -61,6 +61,25 @@ public class CaptureTests
     }
 
     [Fact]
+    public void An_old_conversation_read_late_changes_nothing_newer()
+    {
+        using var t = new TestVault(git: false);
+        t.Remember("moi/materiel.md", "Mac Studio.", At);
+        t.Vault.Write("Règle", "test", () => Rules.Record(t.Vault, t.Log, new("Écris les commits en français", "", "", "commits en français", "global", IsNew: true, At: At)));
+        var rule = t.Vault.All().Single(Rules.IsActive);
+        var capture = new Capture(t.Options, t.Vault, t.Log, new Extractor(t.Options));
+        var turn = new Turn(At.AddMonths(-2), "Pas d'anglais dans git. Oublie le matériel.", "");
+        capture.Apply(new([], [new("Jamais d'anglais dans git", "", "", "Pas d'anglais dans git", "global", rule.Name)], [new("moi/materiel.md", "périmé", "Oublie le matériel")]),
+            new("s", "/x", [turn]), [turn], new HashSet<string>());
+        Assert.True(t.Vault.Exists("moi/materiel.md"));
+        var after = t.Vault.Load(rule.Path);
+        Assert.Equal(rule.Title, after.Title);
+        Assert.False(Rules.IsCritical(after));
+        Assert.Equal(At, after.Updated);
+        Assert.Equal(2, Rules.Count(after));
+    }
+
+    [Fact]
     public void A_conversation_is_processed_once_and_retried_after_a_failure()
     {
         using var t = new TestVault(git: false);
@@ -105,6 +124,21 @@ public class CaptureTests
         Assert.StartsWith("Waremme", note.Body);
         Assert.Contains("Import Garry, 2026-02", note.Body);
         Assert.Equal(At, note.Updated);
+    }
+
+    [Theory]
+    [InlineData("-Users-x-Repositories-dotnet-Koine", "projets/koine")]
+    [InlineData("-Users-x-Repositories-phmatray-private-atypical-craft", "projets/atypical-craft")]
+    [InlineData("-Users-x-Repositories-GameboyEmulator", "projets/gameboyemulator")]
+    public void Memories_of_a_deleted_clone_go_to_the_folder_of_its_repository(string folder, string expected)
+    {
+        using var t = new TestVault(git: false);
+        var memory = Path.Combine(t.Options.ClaudeDirs[0], "projects", folder, "memory");
+        Directory.CreateDirectory(memory);
+        File.WriteAllText(Path.Combine(memory, "a.md"), "fait");
+        var fake = new FakeExtractor(t.Options);
+        new Importer(t.Options, t.Vault, fake).Claude(_ => { }, default);
+        Assert.Contains($"dossier=\"{expected}\"", Assert.Single(fake.Prompts));
     }
 
     [Theory]
