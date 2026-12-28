@@ -1,0 +1,8 @@
+# Normalize all text files to LF in the repository and on checkout (every platform).
+* text=auto eol=lf
+
+
+# Binary assets (none tracked yet, but declare intent).
+*.png binary
+*.jpg binary
+*.ico binary

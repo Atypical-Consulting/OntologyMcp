@@ -1,0 +1,49 @@
+# OntologyMcp
+
+An MCP server that gives AI agents durable context about their owner: who he is, his company, his
+projects, and the rules he expects them to follow. The data is a separate git repository of plain
+Markdown (the *vault*), so it outlives any agent.
+
+- **Two hops.** `AGENTS.md` (map) → `_index.md` (router) → one note. 64 × 64 entries, about 4,000 files.
+- **A correction becomes a rule.** Rules are ADR files in `memory/`. Giving the same correction twice
+  is a failure: the rule is widened if the agent never received it, or made critical if it was ignored.
+- **It feeds itself.** The server reads finished Claude Code conversations and keeps what matters.
+  Every change must quote the owner's own words; the code checks it.
+- **Several machines.** Each write is a commit. Machines merge through git, offline included.
+
+## Install (macOS, Windows, Linux)
+
+Needs the .NET 11 SDK, git and, for automatic capture, a signed-in `claude` CLI.
+
+```bash
+dotnet run build.cs -- install
+ontology-mcp init https://github.com/<you>/<vault>.git        # shows what would change
+ontology-mcp init https://github.com/<you>/<vault>.git --yes
+```
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `ontology-mcp` | MCP server over stdio: `search`, `read`, `remember`, `record_correction`, `retire` |
+| `context [--hook]` | What an agent receives at session start (8,000 characters at most) |
+| `sync` / `lint` / `doctor` | Exchange with the remote / check the vault / health and repeated corrections |
+| `capture [--since-days N] [--max N] [--dry-run]` | Read past conversations now |
+| `import claude`, `import <folder> --as-of DATE [--label NAME]` | Load existing notes, safe to run again |
+
+## Settings
+
+`config.json` in the local application data folder (`~/Library/Application Support/ontology-mcp` on
+macOS, `%LOCALAPPDATA%\ontology-mcp` on Windows). All optional:
+
+| Key | Default |
+|---|---|
+| `vault` | `~/ontology` |
+| `claudeDirs` | `["~/.claude"]`, absolute paths; add one per Claude configuration folder |
+| `extractor` | `claude -p --model sonnet …`; any command that reads a prompt on stdin and prints the JSON |
+| `exclude` | `[]`, vault folders that capture and import never touch |
+| `capture` | `true` |
+
+## Undo
+
+Every change is a commit naming the machine and the agent: `git -C ~/ontology log`, then `git revert`.

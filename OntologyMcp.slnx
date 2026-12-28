@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OntologyMcp.Tests/OntologyMcp.Tests.csproj" />
+  <Project Path="OntologyMcp/OntologyMcp.csproj" />
+</Solution>

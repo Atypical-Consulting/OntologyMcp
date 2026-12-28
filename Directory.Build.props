@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Version>0.1.0</Version>
+    <Authors>Atypical Consulting SRL</Authors>
+    <Company>Atypical Consulting</Company>
+    <RepositoryUrl>https://github.com/Atypical-Consulting/OntologyMcp</RepositoryUrl>
+  </PropertyGroup>
+</Project>

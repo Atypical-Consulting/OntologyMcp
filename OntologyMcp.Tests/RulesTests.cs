@@ -1,0 +1,80 @@
+using OntologyMcp.Services;
+
+namespace OntologyMcp.Tests;
+
+public class RulesTests
+{
+    [Fact]
+    public void A_correction_given_twice_is_one_rule_that_escalates()
+    {
+        using var t = new TestVault(git: false);
+        var first = t.Correct("Utilise RoselineMCP pour le code C#", "utilise roseline, pas grep");
+        Assert.Equal(RuleOutcome.Created, first.Outcome);
+
+        var hint = t.Correct("Passe par RoselineMCP pour lire le code", "encore grep sur du C# !");
+        Assert.Equal(RuleOutcome.NeedsChoice, hint.Outcome);
+        Assert.Contains("utilise-roselinemcp", hint.Message);
+
+        var second = t.Correct("N'ouvre jamais un fichier C# sans RoselineMCP", "encore grep sur du C# !", repeats: first.Path);
+        Assert.Equal(RuleOutcome.Repeated, second.Outcome);
+        var rule = Assert.Single(t.Vault.All());
+        Assert.Equal(2, Rules.Count(rule));
+        Assert.True(Rules.IsCritical(rule));
+        Assert.Equal("N'ouvre jamais un fichier C# sans RoselineMCP", rule.Title);
+        Assert.Contains("## Critiques", File.ReadAllText(t.Vault.Full("memory/memory.md")));
+    }
+
+    [Fact]
+    public void A_rule_that_was_never_loaded_gets_a_wider_scope_instead()
+    {
+        using var t = new TestVault(git: false);
+        var first = t.Correct("Merge les PR toi-même", "merge toujours les PR toi-même", scope: "cronlyn");
+        t.Log.Add("s", "/src/koine", []);
+        t.Correct("Merge les PR toi-même", "pourquoi tu n'as pas mergé ?", scope: "koine", repeats: first.Path, cwd: "/src/koine");
+        var rule = Assert.Single(t.Vault.All());
+        Assert.Equal(Rules.Global, Rules.ScopeOf(rule));
+        Assert.False(Rules.IsCritical(rule));
+    }
+
+    [Fact]
+    public void The_agent_and_the_capture_seeing_the_same_message_count_once()
+    {
+        using var t = new TestVault(git: false);
+        t.Correct("Réponds en français", "réponds-moi en français");
+        var again = Rules.Record(t.Vault, t.Log, new("Parle français", "", "", "en français stp", "global", IsNew: true,
+            Message: "Non, réponds-moi en français stp, je l'ai dit"));
+        Assert.Equal(RuleOutcome.AlreadyRecorded, again.Outcome);
+    }
+
+    [Fact]
+    public void Context_puts_critical_rules_first_and_respects_the_budget()
+    {
+        using var t = new TestVault(git: false);
+        for (var i = 0; i < 120; i++)
+        {
+            t.Vault.Save(Rules.New($"Règle {i} assez longue pour occuper de la place dans le contexte de départ", "", "", "- x", "global", DateTimeOffset.UtcNow.AddMinutes(-i), "test"));
+            t.Vault.Save(new Note { Path = $"projets/p{i}/a-propos.md", Title = "P", Description = "Un projet parmi beaucoup d'autres projets", Body = "x" });
+        }
+
+        var critical = Rules.New("Ne supprime jamais avant d'avoir le remplacement", "", "", "- x", "koine", DateTimeOffset.UnixEpoch, "test");
+        critical.Tags.Add("level:critical");
+        t.Vault.Save(critical);
+        t.Vault.Save(Rules.New("Règle d'un autre projet", "", "", "- x", "horizon-hub", DateTimeOffset.UtcNow, "test"));
+        IndexBuilder.Rebuild(t.Vault);
+
+        var (text, loaded) = ContextBuilder.Build(t.Vault, new("koine", "projets/koine", ["koine", "global"]));
+        Assert.True(text.Length <= ContextBuilder.Budget, $"{text.Length}");
+        Assert.Equal(critical.Name, loaded[0]);
+        Assert.DoesNotContain("autre projet", text);
+        Assert.Contains("projets/p0", text);
+    }
+
+    [Fact]
+    public void A_rule_rewritten_by_adr_mcp_is_still_understood()
+    {
+        var n = Note.Parse("memory/20261228-x.md", "---\nid: 1\ntitle: X\nstatus: accepted\ndate: 2026-12-28\ntags:\n- scope:koine\n---\n\n# X\n\n## Corrections\n\n- 2026-12-28 : « un »\n");
+        Assert.True(Rules.IsActive(n));
+        Assert.Equal("koine", Rules.ScopeOf(n));
+        Assert.Equal(new DateTimeOffset(2026, 12, 28, 0, 0, 0, TimeSpan.Zero), n.Updated);
+    }
+}
