@@ -217,7 +217,7 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         Rends des listes vides si rien ne mérite d'être retenu : c'est le cas le plus fréquent.
 
         rules : une correction ou une préférence de travail exprimée par Philippe et valable au-delà de la tâche en cours.
-        - rule : une phrase à l'impératif, 120 caractères au plus. scope : "global", ou le nom du projet si la règle n'a de sens que là.
+        - rule : une phrase à l'impératif, 120 caractères au plus. scope : le nom du projet si la règle n'a de sens que là ; "technique" pour le code, git et les outils ; "maison", "entreprise" ou "chaine" pour ces sujets ; "global" seulement si elle vaut pour n'importe quelle tâche.
         - Si elle redit une règle existante, mets son nom dans repeats et formule-la plus clairement.
         - Une consigne ponctuelle (« renomme ce bouton ») n'est pas une règle.
         notes : un fait durable que Philippe a énoncé ou validé (décision, contrainte, contexte, échéance).

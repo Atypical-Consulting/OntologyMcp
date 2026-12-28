@@ -3,6 +3,9 @@ namespace OntologyMcp.Services;
 /// <summary>Which vault folder and rule scopes apply to a working directory, on any machine.</summary>
 public sealed record Project(string? Name, string Folder, IReadOnlyList<string> Scopes)
 {
+    /// <summary>Rules about code, git and tools: they apply in every repository, not elsewhere.</summary>
+    public const string Technical = "technique";
+
     public static Project Of(Vault vault, string cwd)
     {
         var remote = "";
@@ -38,7 +41,7 @@ public sealed record Project(string? Name, string Folder, IReadOnlyList<string> 
             folder = $"{Client(folders, $"{remote} {cwd}") ?? "projets"}/{name}";
         }
 
-        return new(name, folder, [.. folder.Split('/').Where(s => s != "projets").Reverse(), Rules.Global]);
+        return new(name, folder, [.. folder.Split('/').Where(s => s != "projets").Reverse(), Technical, Rules.Global]);
     }
 
     /// <summary>A folder that is not in a repository: no project, but maybe a client.</summary>

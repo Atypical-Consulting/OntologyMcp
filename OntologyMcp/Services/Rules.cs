@@ -44,7 +44,7 @@ public static partial class Rules
             if (active.FirstOrDefault(r => HasQuote(r, c)) is { } seen)
                 return new(RuleOutcome.AlreadyRecorded, $"Déjà notée dans {seen.Path}.", seen.Path);
 
-            var near = active.Where(r => ScopeOf(r) is var x && (x == scope || x == Global || scope == Global))
+            var near = active.Where(r => ScopeOf(r) is var x && (x == scope || x is Global or Project.Technical || scope is Global or Project.Technical))
                 .Select(r => (Rule: r, Score: Text.Similarity(r.Title, c.Rule))).Where(x => x.Score >= Near)
                 .OrderByDescending(x => x.Score).Take(3).ToList();
             if (near.Count > 0 && near[0].Score >= Same) existing = near[0].Rule;

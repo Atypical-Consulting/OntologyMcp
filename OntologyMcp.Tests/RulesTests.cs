@@ -70,6 +70,23 @@ public class RulesTests
     }
 
     [Fact]
+    public void Technical_rules_load_in_any_repository_and_other_subjects_are_pointed_to()
+    {
+        using var t = new TestVault(git: false);
+        foreach (var scope in new[] { "global", "technique", "maison" })
+        {
+            t.Vault.Save(Rules.New($"Règle {scope}", "", "", "- x", scope, DateTimeOffset.UtcNow, "test"));
+            t.Vault.Save(new Note { Path = $"{scope}/x.md", Title = "X", Description = "d", Body = "x" });
+        }
+
+        IndexBuilder.Rebuild(t.Vault);
+        var (text, loaded) = ContextBuilder.Build(t.Vault, Project.Of(t.Vault.Paths(), "https://github.com/a/inconnu", "/src/inconnu"));
+        Assert.Equal(2, loaded.Count);
+        Assert.Contains("lis ses règles : memory/maison.md\n", text);
+        Assert.Contains("memory/maison.md, memory/technique.md", ContextBuilder.Build(t.Vault, new(null, "", ["global"])).Text);
+    }
+
+    [Fact]
     public void Fifty_rules_and_fifty_projects_fit_without_truncation()
     {
         using var t = new TestVault(git: false);
