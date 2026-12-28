@@ -32,7 +32,11 @@ public class VaultTests
     [InlineData("Déployer « à la main » : œuvre d'été !", "deployer-a-la-main-oeuvre-d-ete")]
     [InlineData("CON", "con-note")]
     [InlineData("!!!", "note")]
-    public void Slugs_are_portable(string title, string slug) => Assert.Equal(slug, Text.Slug(title));
+    public void Slugs_are_portable(string title, string slug)
+    {
+        Assert.Equal(slug, Text.Slug(title));
+        Assert.True(Text.IsPortableName($"20261228-{Text.Slug(title + " " + new string('x', 80))}.md"));
+    }
 
     [Fact]
     public void Every_file_is_two_hops_away_at_full_capacity()
@@ -106,9 +110,10 @@ public class VaultTests
     [InlineData("https://bsca.ghe.com/bsca-dev/horizon-hub.git", "/x/horizon-hub", "bsca/horizon-hub")]
     [InlineData("git@github.com:phmatray/FormCraft.git", @"C:\src\FormCraft", "projets/formcraft")]
     [InlineData("", "/Volumes/Repos/repo/bsca/rs-ops/.claude/worktrees/happy-one", "bsca/rs-ops")]
+    [InlineData("", "/src/AtypicalCraft", "projets/atypical-craft")]
     [InlineData("https://github.com/Atypical-Consulting/Koine", "/tmp/other-name", "projets/langages/koine")]
     public void A_project_is_known_by_its_remote(string remote, string cwd, string folder) =>
-        Assert.Equal(folder, Project.Of(["projets/langages/koine/a-propos.md", "moi/x.md"], remote, cwd).Folder);
+        Assert.Equal(folder, Project.Of(["projets/langages/koine/a-propos.md", "projets/atypical-craft/x.md", "moi/x.md"], remote, cwd).Folder);
 
     [Theory]
     [InlineData("/Users/philippe/repo/bsca", "bsca")]

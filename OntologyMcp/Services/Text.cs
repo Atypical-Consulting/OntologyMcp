@@ -50,7 +50,8 @@ internal static partial class Text
     }
 
     public static bool IsPortableName(string name) =>
-        PortableName().IsMatch(name) && name.Length <= MaxSlug + 9 && !WindowsReserved.Contains(name.Split('.')[0]);
+        PortableName().IsMatch(name) && name.Length <= MaxSlug + 12 && // date prefix and .md
+        !WindowsReserved.Contains(name.Split('.')[0]);
 
     public static Dictionary<string, double> Vector(string text)
     {

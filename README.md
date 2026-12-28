@@ -26,7 +26,7 @@ ontology-mcp init https://github.com/<you>/<vault>.git --yes
 | Command | Purpose |
 |---|---|
 | `ontology-mcp` | MCP server over stdio: `search`, `read`, `remember`, `record_correction`, `retire` |
-| `context [--hook]` | What an agent receives at session start (8,000 characters at most) |
+| `context [--hook]` | What an agent receives at session start (9,500 characters at most) |
 | `sync` / `lint` / `doctor` | Exchange with the remote / check the vault / health and repeated corrections |
 | `capture [--since-days N] [--max N] [--dry-run]` | Read past conversations now |
 | `import claude`, `import <folder> --as-of DATE [--label NAME]` | Load existing notes, safe to run again |

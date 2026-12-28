@@ -66,7 +66,21 @@ public class RulesTests
         Assert.True(text.Length <= ContextBuilder.Budget, $"{text.Length}");
         Assert.Equal(critical.Name, loaded[0]);
         Assert.DoesNotContain("autre projet", text);
-        Assert.Contains("projets/p0", text);
+        Assert.Contains("- projets/ : p0, p1", text);
+    }
+
+    [Fact]
+    public void Fifty_rules_and_fifty_projects_fit_without_truncation()
+    {
+        using var t = new TestVault(git: false);
+        for (var i = 0; i < 50; i++)
+        {
+            t.Vault.Save(Rules.New($"Règle numéro {i} : fais toujours ce qui est demandé avant de passer à la suite du travail en cours", "", "", "- x", "global", DateTimeOffset.UtcNow, "test"));
+            t.Vault.Save(new Note { Path = $"projets/projet-{i}/a-propos.md", Title = "P", Description = "d", Body = "x" });
+        }
+
+        IndexBuilder.Rebuild(t.Vault);
+        Assert.Equal(50, ContextBuilder.Build(t.Vault, new(null, "", ["global"])).Loaded.Count);
     }
 
     [Fact]

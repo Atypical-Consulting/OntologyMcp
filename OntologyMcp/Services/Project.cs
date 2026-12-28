@@ -8,8 +8,8 @@ public sealed record Project(string? Name, string Folder, IReadOnlyList<string> 
         var remote = "";
         if (Directory.Exists(cwd))
         {
-            remote = Shell.Run(["git", "remote", "get-url", "origin"], cwd, timeout: TimeSpan.FromSeconds(5)) is { Ok: true } r ? r.Out.Trim() : "";
-            if (remote.Length == 0 && Shell.Run(["git", "rev-parse", "--show-toplevel"], cwd, timeout: TimeSpan.FromSeconds(5)) is { Ok: true } top)
+            remote = Shell.Run(["git", "remote", "get-url", "origin"], cwd, timeout: TimeSpan.FromSeconds(4)) is { Ok: true } r ? r.Out.Trim() : "";
+            if (remote.Length == 0 && Shell.Run(["git", "rev-parse", "--show-toplevel"], cwd, timeout: TimeSpan.FromSeconds(4)) is { Ok: true } top)
                 cwd = top.Out.Trim();
             else if (remote.Length == 0 && !Directory.Exists(Path.Combine(cwd, ".git"))) return Outside(vault.Paths(), cwd);
         }
@@ -29,7 +29,9 @@ public sealed record Project(string? Name, string Folder, IReadOnlyList<string> 
         var name = Text.Slug(source.Split('/', ':')[^1]);
 
         var folders = Folders(vaultPaths);
-        var folder = folders.FirstOrDefault(f => f.Contains('/') && f.Split('/')[^1] == name);
+        var folder = folders.FirstOrDefault(f => f.Contains('/') && f.Split('/')[^1] == name)
+            // Without the remote (git timed out on a slow disk), AtypicalCraft must still find atypical-craft.
+            ?? folders.FirstOrDefault(f => f.Contains('/') && f.Split('/')[^1].Replace("-", "") == name.Replace("-", ""));
         if (folder is null)
         {
             // An unknown repo goes under the client folder named in its remote or path (bsca.ghe.com -> bsca/).
