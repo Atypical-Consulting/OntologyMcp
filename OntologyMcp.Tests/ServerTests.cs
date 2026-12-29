@@ -93,6 +93,7 @@ public class ServerTests
         Assert.Equal(name, json["hookSpecificOutput"]!["hookEventName"]!.GetValue<string>());
         Assert.Equal(name == "SubagentStart", json["hookSpecificOutput"]!["additionalContext"]!.GetValue<string>().StartsWith(ContextBuilder.ForSubagent, StringComparison.Ordinal));
         Assert.Equal(name == "SessionStart", t.Log.WasLoaded(t.Vault.All()[0].Name, "s1", null));
+        Assert.Equal(name == "SessionStart" ? ["s1"] : [], t.Log.Sessions());
     }
 
     [Fact]

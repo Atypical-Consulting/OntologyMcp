@@ -18,9 +18,6 @@ internal static partial class Linter
         {
             if (!vault.Exists(path) || File.ReadAllText(vault.Full(path)).Replace("\r\n", "\n") != text)
                 issues.Add($"{path} : index périmé, lance `ontology-mcp sync`");
-            var entries = text.Split('\n').Count(l => l.StartsWith("- ", StringComparison.Ordinal));
-            if (entries > IndexBuilder.MaxEntries)
-                issues.Add($"{path} : {entries} entrées pour {IndexBuilder.MaxEntries} au maximum, découpe en sous-dossiers");
         }
 
         foreach (var clash in paths.GroupBy(p => p.ToLowerInvariant()).Where(g => g.Count() > 1))

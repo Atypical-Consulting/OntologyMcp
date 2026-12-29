@@ -130,8 +130,10 @@ int Doctor()
     var turns = talks.Sum(t => t.Turns);
     Console.WriteLine($"Capture      {recent.Count} conversations en 7 jours, {turns} messages de Philippe lus");
     if (recent.Count > 20 && turns == 0) Console.WriteLine("             ATTENTION : aucun message lu, le format de Claude Code a sans doute changé");
-    var lookups = talks.Select(t => ClaudeTranscriptReader.Lookups(t.File, vault.Root)).ToList();
-    Console.WriteLine($"Usage        {lookups.Count(n => n > 0)} conversations sur {talks.Count} ont consulté le coffre, {lookups.Sum()} consultations");
+    // Without the context an agent does not know the vault: counting older conversations would only hide the real use.
+    var loaded = log.Sessions();
+    var lookups = talks.Where(t => loaded.Contains(Path.GetFileNameWithoutExtension(t.File))).Select(t => ClaudeTranscriptReader.Lookups(t.File, vault.Root)).ToList();
+    Console.WriteLine($"Usage        {lookups.Count(n => n > 0)} conversations sur {lookups.Count} ayant reçu le contexte ont consulté le coffre, {lookups.Sum()} consultations");
     if (capture.LastError is { } error) Console.WriteLine($"             Dernière erreur : {error}");
 
     var repeated = rules.Where(r => Rules.Count(r) > 1).OrderByDescending(Rules.Count).ToList();
