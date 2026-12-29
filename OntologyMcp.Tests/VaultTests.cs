@@ -8,7 +8,7 @@ public class VaultTests
     public void A_note_round_trips_with_accents_and_lf()
     {
         using var t = new TestVault(git: false);
-        t.Remember("moi/identite.md", "Philippe habite à Waremme.\r\nÉté comme hiver.", title: "Identité : l'essentiel");
+        t.Remember("moi/identite.md", "Ada habite à Namur.\r\nÉté comme hiver.", title: "Identité : l'essentiel");
         var bytes = File.ReadAllBytes(t.Vault.Full("moi/identite.md"));
         Assert.NotEqual(0xEF, bytes[0]);
         Assert.DoesNotContain((byte)'\r', bytes);
@@ -131,17 +131,17 @@ public class VaultTests
     }
 
     [Theory]
-    [InlineData("https://bsca.ghe.com/bsca-dev/horizon-hub.git", "/x/horizon-hub", "bsca/horizon-hub")]
-    [InlineData("git@github.com:phmatray/FormCraft.git", @"C:\src\FormCraft", "projets/formcraft")]
-    [InlineData("", "/Volumes/Repos/repo/bsca/rs-ops/.claude/worktrees/happy-one", "bsca/rs-ops")]
-    [InlineData("", "/src/AtypicalCraft", "projets/atypical-craft")]
-    [InlineData("https://github.com/Atypical-Consulting/Koine", "/tmp/other-name", "projets/langages/koine")]
+    [InlineData("https://acme.ghe.com/acme-dev/hub.git", "/x/hub", "acme/hub")]
+    [InlineData("git@github.com:ada/FormCraft.git", @"C:\src\FormCraft", "projets/formcraft")]
+    [InlineData("", "/Volumes/Repos/repo/acme/ops/.claude/worktrees/happy-one", "acme/ops")]
+    [InlineData("", "/src/MyCraft", "projets/my-craft")]
+    [InlineData("https://github.com/Example/Koine", "/tmp/other-name", "projets/langages/koine")]
     public void A_project_is_known_by_its_remote(string remote, string cwd, string folder) =>
-        Assert.Equal(folder, Project.Of(["projets/langages/koine/a-propos.md", "projets/atypical-craft/x.md", "moi/x.md"], remote, cwd).Folder);
+        Assert.Equal(folder, Project.Of(["projets/langages/koine/a-propos.md", "projets/my-craft/x.md", "acme/a-propos.md", "moi/x.md"], remote, cwd).Folder);
 
     [Theory]
-    [InlineData("/Users/philippe/repo/bsca", "bsca")]
-    [InlineData("/Users/philippe", "")]
+    [InlineData("/Users/ada/repo/acme", "acme")]
+    [InlineData("/Users/ada", "")]
     public void A_client_folder_outside_any_repository_stays_with_the_client(string cwd, string folder) =>
-        Assert.Equal(folder, Project.Outside([], cwd).Folder);
+        Assert.Equal(folder, Project.Outside(["acme/a-propos.md"], cwd).Folder);
 }

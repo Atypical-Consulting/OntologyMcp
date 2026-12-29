@@ -17,9 +17,10 @@ if (command == "serve")
     builder.Services.AddSingleton(options).AddSingleton<Vault>().AddSingleton<LoadLog>().AddSingleton<Extractor>()
         .AddSingleton<Capture>().AddSingleton<BackgroundLoop>().AddHostedService(sp => sp.GetRequiredService<BackgroundLoop>());
     builder.Services.AddMcpServer(o => o.ServerInstructions =
-            $"Contexte durable de Philippe (identité, entreprise, projets, règles de travail), en Markdown dans {options.Vault}. "
+            $"Contexte durable de l'utilisateur (identité, entreprise, projets, règles de travail), en Markdown dans {options.Vault}. "
             + "Appelle `read` sans argument pour la carte si elle n'est pas déjà dans ton contexte, puis un routeur, puis une seule fiche. "
-            + "Dès que Philippe te corrige : `record_correction`. Pour un fait durable : `remember`.")
+            + "Dès que l'utilisateur te corrige : `record_correction`. Pour un fait durable : `remember`."
+            + (Directory.Exists(options.Vault) ? "" : " ATTENTION : ce coffre n'existe pas encore, les outils échoueront. Propose à l'utilisateur de créer un dépôt git privé, puis `ontology-mcp init <url> --yes`."))
         .WithStdioServerTransport().WithToolsFromAssembly();
     await builder.Build().RunAsync();
     return 0;
@@ -128,7 +129,7 @@ int Doctor()
     var recent = ClaudeTranscriptReader.Files(options).Where(f => File.GetLastWriteTimeUtc(f) > DateTime.UtcNow.AddDays(-7)).ToList();
     var talks = recent.Select(f => (File: f, Turns: ClaudeTranscriptReader.Read(f).Turns.Count)).Where(t => t.Turns > 0).ToList();
     var turns = talks.Sum(t => t.Turns);
-    Console.WriteLine($"Capture      {recent.Count} conversations en 7 jours, {turns} messages de Philippe lus");
+    Console.WriteLine($"Capture      {recent.Count} conversations en 7 jours, {turns} messages de l'utilisateur lus");
     if (recent.Count > 20 && turns == 0) Console.WriteLine("             ATTENTION : aucun message lu, le format de Claude Code a sans doute changé");
     // Without the context an agent does not know the vault: counting older conversations would only hide the real use.
     var loaded = log.Sessions();
