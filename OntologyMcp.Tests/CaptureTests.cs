@@ -61,6 +61,22 @@ public class CaptureTests
     }
 
     [Fact]
+    public void A_note_keeps_the_words_of_philippe_even_when_the_model_drops_them()
+    {
+        using var t = new TestVault(git: false);
+        var capture = new Capture(t.Options, t.Vault, t.Log, new Extractor(t.Options));
+        for (var i = 0; i < 7; i++)
+        {
+            var turn = new Turn(At.AddDays(i), $"En ce moment je travaille chez BSCA, semaine {i}", "");
+            capture.Apply(new([new("moi/travail.md", "Travail", "Client actuel", "Philippe travaille chez BSCA.", turn.Said)], [], []), new("s", "/x", [turn]), [turn], new HashSet<string> { "moi/travail.md" });
+        }
+
+        var quotes = Rules.Quotes(t.Vault.Load("moi/travail.md").Body, "Citations");
+        Assert.Equal(5, quotes.Count);
+        Assert.Equal("- 2027-01-03 : « En ce moment je travaille chez BSCA, semaine 6 »", quotes[^1]);
+    }
+
+    [Fact]
     public void An_old_conversation_read_late_changes_nothing_newer()
     {
         using var t = new TestVault(git: false);

@@ -162,9 +162,12 @@ public static partial class Rules
         Path = $"{Vault.Rules}/{name}.md", Title = n.Title, Status = n.Status, Updated = n.Updated, Source = n.Source, Tags = n.Tags, Body = n.Body
     };
 
-    private static List<string> Occurrences(Note n) =>
+    private static List<string> Occurrences(Note n) => Quotes(n.Body, History);
+
+    /// <summary>The dated quotes listed in a section.</summary>
+    internal static List<string> Quotes(string body, string section) =>
     [
-        .. (MarkdownSections.GetSection(n.Body, History) ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("- ", StringComparison.Ordinal))
+        .. (MarkdownSections.GetSection(body, section) ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("- ", StringComparison.Ordinal))
     ];
 
     private static bool HasQuote(Note rule, Correction c)
@@ -175,7 +178,7 @@ public static partial class Rules
             .Any(q => q.Length >= 8 && (message.Contains(q, StringComparison.Ordinal) || q.Contains(quote, StringComparison.Ordinal)));
     }
 
-    private static string Line(DateTimeOffset at, string quote) =>
+    internal static string Line(DateTimeOffset at, string quote) =>
         $"- {at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} : « {Text.OneLine(quote, 240)} »";
 
     private static string Or(string s) => string.IsNullOrWhiteSpace(s) ? "_Non précisé._" : s.Trim();

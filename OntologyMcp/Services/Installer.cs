@@ -6,7 +6,8 @@ namespace OntologyMcp.Services;
 /// <summary>Per-machine setup: clones the vault and connects Claude Code, and Codex and OpenCode on request.</summary>
 internal static class Installer
 {
-    private const string Hook = "ontology-mcp context --hook";
+    // Each hook is capped on its own: the second one brings the rules that do not fit in the first.
+    private static readonly string[] Hooks = ["ontology-mcp context --hook", "ontology-mcp context --hook --part 2"];
 
     public static int Run(Options options, string? url, bool apply, bool allAgents, TextWriter output)
     {
@@ -30,8 +31,8 @@ internal static class Installer
         foreach (var dir in options.ClaudeDirs.Where(Directory.Exists))
         {
             var settings = Path.Combine(dir, "settings.json");
-            if (!File.Exists(settings) || !File.ReadAllText(settings).Contains(Hook, StringComparison.Ordinal))
-                steps.Add(($"{settings} : ajouter le hook SessionStart `{Hook}`", () => AddHook(settings)));
+            if (Missing(settings) is { Count: > 0 } missing)
+                steps.Add(($"{settings} : ajouter les hooks SessionStart `{string.Join("`, `", missing)}`", () => AddHook(settings)));
             // Claude Code owns ~/.claude.json: let its CLI edit it.
             if (!Shell.Run(["claude", "mcp", "get", "ontology"], home).Ok)
                 steps.Add(("claude mcp add --scope user ontology -- ontology-mcp", () => Must("claude", "mcp", "add", "--scope", "user", "ontology", "--", "ontology-mcp")));
@@ -75,13 +76,20 @@ internal static class Installer
         });
     }
 
+    private static List<string> Missing(string settings)
+    {
+        var text = File.Exists(settings) ? File.ReadAllText(settings) : "";
+        return [.. Hooks.Where(h => !text.Contains($"\"{h}\"", StringComparison.Ordinal))];
+    }
+
     internal static void AddHook(string settings)
     {
+        var missing = Missing(settings);
         var root = File.Exists(settings) ? JsonNode.Parse(File.ReadAllText(settings))!.AsObject() : [];
         if (File.Exists(settings)) File.Copy(settings, settings + ".ontology.bak", overwrite: true);
         if (root["hooks"] is not JsonObject hooks) root["hooks"] = hooks = [];
         if (hooks["SessionStart"] is not JsonArray start) hooks["SessionStart"] = start = [];
-        start.Add(new JsonObject { ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = Hook, ["timeout"] = 15 }) });
+        foreach (var hook in missing) start.Add(new JsonObject { ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = hook, ["timeout"] = 15 }) });
         File.WriteAllText(settings, root.ToJsonString(new JsonSerializerOptions
         {
             WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping

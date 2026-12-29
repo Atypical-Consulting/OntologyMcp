@@ -11,7 +11,8 @@ public sealed class LoadLog(Options options)
 
     public void Add(string? session, string cwd, IEnumerable<string> rules)
     {
-        Directory.CreateDirectory(options.StateDir);
+        // The two hooks of a session write at the same moment.
+        using var only = FileLock.Wait(FilePath + ".lock", TimeSpan.FromSeconds(5));
         // ponytail: starts over at 5 MB, a rotation is only worth it if the history matters one day
         if (File.Exists(FilePath) && new FileInfo(FilePath).Length > 5_000_000) File.Delete(FilePath);
         File.AppendAllText(FilePath, JsonSerializer.Serialize(new Entry(DateTimeOffset.UtcNow, session, cwd, [.. rules])) + "\n");
@@ -26,6 +27,7 @@ public sealed class LoadLog(Options options)
             catch (JsonException) { return null; }
         }).OfType<Entry>().ToList();
         var match = entries.LastOrDefault(e => session is not null && e.Session == session) ?? entries.LastOrDefault(e => e.Cwd == cwd);
-        return match?.Rules.Contains(rule) ?? false;
+        // A session has one entry per part of its context.
+        return match is not null && entries.Any(e => (e == match || (match.Session is not null && e.Session == match.Session)) && e.Rules.Contains(rule));
     }
 }

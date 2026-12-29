@@ -8,37 +8,28 @@ public static class ContextBuilder
     /// <summary>Claude Code moves anything over 10,000 characters to a file; stay below.</summary>
     public const int Budget = 9500;
 
-    public static (string Text, List<string> Loaded) Build(Vault vault, Project project)
+    /// <summary>
+    /// Claude Code caps each hook, not their sum: a second hook asks for part 2, the rules that did not fit in part 1.
+    /// ponytail: two parts hold about 200 rules; add a hook with part 3 if the second one ever ends with "autres".
+    /// </summary>
+    public static (string Text, List<string> Loaded) Build(Vault vault, Project project, int part = 1)
     {
-        var sb = new StringBuilder($"""
+        // What holds everywhere first, then the project, then the long list of technical rules.
+        var rules = vault.All().Where(Rules.IsActive).Where(r => project.Scopes.Contains(Rules.ScopeOf(r)))
+            .OrderByDescending(Rules.IsCritical).ThenBy(r => Rules.ScopeOf(r) switch { Rules.Global => 0, Project.Technical => 2, _ => 1 })
+            .ThenByDescending(r => r.Updated).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
+
+        var first = Page(rules, $"""
             # Contexte de Philippe (OntologyMcp)
             Coffre : {vault.Root}. Ouvre une fiche seulement si la tâche en a besoin : carte ci-dessous, puis `_index.md`, puis la fiche.
             Si Philippe te corrige, appelle `record_correction` tout de suite. Fait durable nouveau : `remember`.
 
-            """);
-        var rules = vault.All().Where(Rules.IsActive).Where(r => project.Scopes.Contains(Rules.ScopeOf(r)))
-            .OrderByDescending(Rules.IsCritical).ThenBy(r => project.Scopes.ToList().IndexOf(Rules.ScopeOf(r)))
-            .ThenByDescending(r => r.Updated).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
+            ## Règles à suivre (détail dans {Vault.Rules}/)
 
-        // Rules come first in importance: the map is kept short so that they fit.
-        var map = ShortMap(vault, project);
-        var loaded = new List<string>();
-        sb.Append($"\n## Règles à suivre (détail dans {Vault.Rules}/)\n");
-        foreach (var r in rules)
-        {
-            var line = $"- {(Rules.IsCritical(r) ? "**CRITIQUE** " : "")}{r.Title}\n";
-            if (sb.Length + line.Length + map.Length > Budget - 60)
-            {
-                sb.Append($"- … {rules.Count - loaded.Count} autres dans {Vault.Rules}/\n");
-                break;
-            }
-
-            sb.Append(line);
-            loaded.Add(r.Name);
-        }
-
-        sb.Append(map);
-        return (sb.ToString(), loaded);
+            """, ShortMap(vault, project), "suite dans un second bloc, sinon ");
+        if (part == 1) return first;
+        var rest = rules.Skip(first.Loaded.Count).ToList();
+        return rest.Count == 0 ? ("", []) : Page(rest, "# Contexte de Philippe (OntologyMcp), suite des règles à suivre\n", "", "");
     }
 
     // Projects are listed by name only: the current one is resolved, the others are found through the map.
@@ -60,5 +51,25 @@ public static class ContextBuilder
         }
 
         return sb.ToString();
+    }
+
+    private static (string Text, List<string> Loaded) Page(List<Note> rules, string head, string tail, string more)
+    {
+        var sb = new StringBuilder(head);
+        var loaded = new List<string>();
+        foreach (var r in rules)
+        {
+            var line = $"- {(Rules.IsCritical(r) ? "**CRITIQUE** " : "")}{r.Title}\n";
+            if (sb.Length + line.Length + tail.Length > Budget - 90)
+            {
+                sb.Append($"- … {rules.Count - loaded.Count} autres : {more}dans {Vault.Rules}/\n");
+                break;
+            }
+
+            sb.Append(line);
+            loaded.Add(r.Name);
+        }
+
+        return (sb.Append(tail).ToString(), loaded);
     }
 }
