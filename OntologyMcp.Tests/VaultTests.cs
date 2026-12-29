@@ -107,6 +107,21 @@ public class VaultTests
     }
 
     [Fact]
+    public void A_synonym_finds_the_note_that_uses_the_term()
+    {
+        using var t = new TestVault(git: false);
+        t.Remember("maison/volet.md", "Il descend à 22 h.", title: "Volet");
+        Assert.Empty(Search.Find(t.Vault.All(), "régler la persienne"));
+        t.Remember(Vocabulary.Path, "Texte libre : ignoré.\n- volet : store banne, persienne. Celui du salon.\n- ligne sans synonyme", title: "Vocabulaire");
+        var notes = t.Vault.All();
+        // The vocabulary itself is never a result, and one word of a longer synonym is not enough.
+        Assert.Equal(["maison/volet.md"], Search.Find(notes, "régler la persienne").Select(h => h.Path));
+        Assert.Equal("- volet : store banne, persienne. Celui du salon.", Assert.Single(Vocabulary.Named(notes, "le store, une banne")).Line);
+        Assert.Empty(Vocabulary.Named(notes, "le store"));
+        Assert.Empty(Vocabulary.Named(notes, "le salon"));
+    }
+
+    [Fact]
     public void Bench_reports_the_questions_the_search_misses()
     {
         using var t = new TestVault(git: false);
