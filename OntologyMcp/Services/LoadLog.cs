@@ -20,14 +20,21 @@ public sealed class LoadLog(Options options)
 
     public bool WasLoaded(string rule, string? session, string? cwd)
     {
-        if (!File.Exists(FilePath)) return false;
-        var entries = File.ReadLines(FilePath).Select(l =>
-        {
-            try { return JsonSerializer.Deserialize<Entry>(l); }
-            catch (JsonException) { return null; }
-        }).OfType<Entry>().ToList();
+        var entries = Read();
         var match = entries.LastOrDefault(e => session is not null && e.Session == session) ?? entries.LastOrDefault(e => e.Cwd == cwd);
         // A session has one entry per part of its context.
         return match is not null && entries.Any(e => (e == match || (match.Session is not null && e.Session == match.Session)) && e.Rules.Contains(rule));
     }
+
+    /// <summary>The sessions that received the context.</summary>
+    public HashSet<string> Sessions() => [.. Read().Select(e => e.Session).OfType<string>()];
+
+    private List<Entry> Read() => !File.Exists(FilePath) ? [] :
+    [
+        .. File.ReadLines(FilePath).Select(l =>
+        {
+            try { return JsonSerializer.Deserialize<Entry>(l); }
+            catch (JsonException) { return null; }
+        }).OfType<Entry>()
+    ];
 }

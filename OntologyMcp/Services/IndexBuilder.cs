@@ -8,8 +8,6 @@ namespace OntologyMcp.Services;
 /// </summary>
 internal static class IndexBuilder
 {
-    public const int MaxEntries = 64;
-
     private const string Preamble = """
         # Carte du contexte de Philippe
 

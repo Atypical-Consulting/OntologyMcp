@@ -57,9 +57,7 @@ public sealed class OntologyTools(Vault vault, LoadLog log, BackgroundLoop loop,
             return p;
         });
         loop.RequestSync();
-        var siblings = vault.All().Count(n => n.Folder == p[..p.LastIndexOf('/')]);
         return $"Enregistré : {p}."
-            + (siblings > IndexBuilder.MaxEntries ? $" Attention : {siblings} fiches dans ce dossier, découpe-le en sous-dossiers." : "")
             + (body.Length > 6000 ? " Attention : plus de 6 Ko, découpe par sujet." : "");
     });
 
