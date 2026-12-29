@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0](https://github.com/Atypical-Consulting/OntologyMcp/compare/v0.1.0...v0.2.0) (2026-12-29)
+## [0.2.0](https://github.com/Atypical-Consulting/OntologyMcp/commits/v0.2.0) (2026-12-29)
 
 
 ### Features
@@ -22,5 +22,3 @@
 * keep client folders outside repositories with the client, import side by side ([8519c70](https://github.com/Atypical-Consulting/OntologyMcp/commit/8519c707e3e48fc81c0b99266cd2681d700d9d4a))
 * never truncate rules at session start, find projects on slow disks ([ec74a8e](https://github.com/Atypical-Consulting/OntologyMcp/commit/ec74a8ef3a83b50ea1ae1342eed7ca69d3d03f32))
 * read conversations already open at the first capture, log what capture does ([6514746](https://github.com/Atypical-Consulting/OntologyMcp/commit/65147465178581002bc0edeb7fce57fbbc84654a))
-
-## Changelog
