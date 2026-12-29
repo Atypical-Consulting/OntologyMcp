@@ -97,3 +97,7 @@ macOS, `%LOCALAPPDATA%\ontology-mcp` on Windows). All optional:
 ## Undo
 
 Every change is a commit naming the machine and the agent: `git -C ~/ontology log`, then `git revert`.
+
+## License
+
+[MIT](LICENSE)

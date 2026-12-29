@@ -1,5 +1,5 @@
-#:package Isotope@0.3.0
-#:package Isotope.DotNet@0.3.0
+#:package Isotope
+#:package Isotope.DotNet
 // `dotnet run build.cs -- test` is what CI runs; `-- install` installs or updates the tool on this machine.
 using Isotope;
 

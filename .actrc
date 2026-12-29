@@ -1,0 +1,5 @@
+# Local CI with nektos/act (docs/adr/0038). Build the image once, then run the Linux job (act cannot run the others):
+#   docker build -t ontologymcp-act .github/act
+#   act pull_request -W .github/workflows/ci.yml --matrix os:ubuntu-latest
+-P ubuntu-latest=ontologymcp-act
+--pull=false

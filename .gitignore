@@ -14,6 +14,9 @@ obj/
 *.coverage
 coverage*.json
 
+## Local CI (act)
+.secrets
+
 ## Release artifacts
 *.nupkg
 nupkg/
