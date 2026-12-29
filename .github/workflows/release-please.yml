@@ -1,0 +1,25 @@
+name: release-please
+
+# Keeps a release pull request up to date from the Conventional Commits on dev. Merging it creates the tag and the
+# GitHub release. Nothing is published to NuGet yet: that job goes here, with Trusted Publishing.
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write # creates the `autorelease: pending` label that marks the release pull request
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          target-branch: dev

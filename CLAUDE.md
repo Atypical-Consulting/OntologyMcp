@@ -16,4 +16,11 @@ personal data here, tests included.
 
 The code must run on Windows: no shell, no POSIX path, `/` in vault paths, LF files.
 
-`dotnet run build.cs -- test` runs what CI runs (Windows and macOS). Decisions are in `docs/adr/`.
+`dotnet run build.cs -- test` runs what CI runs (Linux, Windows and macOS); `.actrc` says how to run the Linux job
+locally. Package versions live in `Directory.Packages.props`, also for `build.cs`.
+
+Commits follow Conventional Commits: release-please derives the version and `CHANGELOG.md` from them.
+
+Decisions are in `docs/adr/`. Those tagged `subject:*` are portfolio decisions, copied verbatim with their portfolio
+number (in `docs/adr/portfolio/` when the number was taken): never edit them here. This repository's own
+ADRs continue from 0008, whatever number `adr-mcp` suggests.
