@@ -32,11 +32,14 @@ Notes stay under 6 KB. `## Citations` keeps the last five sentences of the owner
 
 ![Claude Code calls the MCP server over stdio; every write goes through Vault.Write into the Markdown vault, and a background loop syncs it with the git remote and captures finished conversations](docs/architecture.svg)
 
-- **Read.** At session start, a hook runs `ontology-mcp context --hook`: it fetches the remote (3 s at most), then
+- **Read.** At the start of a session or a sub-agent, a hook runs `ontology-mcp context --hook`: it fetches the remote (3 s at most), then
   injects the rules that apply to the current project and a short map. Claude Code caps each hook, so a second one
   (`--part 2`) brings the rules that did not fit. The agent opens notes on demand.
 - **Write.** The three writing tools and capture share `Vault.Write`: cross-process lock, change, indexes rebuilt,
-  one commit. Notes that look like they hold a secret are refused.
+  one commit. Notes that look like they hold a secret are refused, and so is a rewrite that drops the numbers, dates,
+  `code` or links of a note (capture adds its text to the note instead).
+- **Refuse.** `interdits.txt`, in the vault, lists commands Claude Code must refuse, one permission rule per line
+  (`Bash(tmutil deletelocalsnapshots*)`). `init --yes` adds them to each machine.
 - **Background.** Every ten minutes and after each tool write, the server syncs with the remote. It also reads
   conversations idle for ten minutes and asks `claude -p` what to keep. It only runs while a session is open.
 
@@ -72,7 +75,8 @@ Open sessions keep the previous version.
 |---|---|
 | `ontology-mcp` | MCP server over stdio: `search`, `read`, `remember`, `record_correction`, `retire` |
 | `context [--hook] [--part 2]` | What an agent receives at session start, in two parts of 9,500 characters at most |
-| `sync` / `lint` / `doctor` | Exchange with the remote / check the vault / health and repeated corrections |
+| `sync` / `lint` / `doctor` | Exchange with the remote / check the vault / health, use of the vault and repeated corrections |
+| `bench [file]` | Does the search find the right notes? Reads `questions.tsv` in the vault: question, tab, expected note |
 | `capture [--since-days N] [--max N] [--dry-run]` | Read past conversations now |
 | `import claude`, `import <folder> --as-of DATE [--label NAME]` | Load existing notes, safe to run again |
 

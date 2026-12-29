@@ -71,6 +71,11 @@ try
             Print(issues, "Coffre conforme.");
             return issues.Count == 0 ? 0 : 1;
 
+        case "bench":
+            var questions = args.ElementAtOrDefault(1) ?? vault.Full("questions.tsv");
+            Print(File.Exists(questions) ? Search.Bench(vault.All(), File.ReadLines(questions)) : [], $"Aucune question dans {questions} (une par ligne : question, tabulation, fiche attendue).");
+            return 0;
+
         case "doctor":
             return Doctor();
 
@@ -86,24 +91,28 @@ catch (Exception e) when (e is VaultException or OperationCanceledException)
 
 int Context()
 {
-    var (cwd, session) = (Environment.CurrentDirectory, (string?)null);
+    var (cwd, session, name) = (Environment.CurrentDirectory, (string?)null, "SessionStart");
     var hook = args.Contains("--hook");
     if (hook)
     {
         using var doc = JsonDocument.Parse(Console.In.ReadToEnd());
         if (doc.RootElement.TryGetProperty("cwd", out var c)) cwd = c.GetString() ?? cwd;
         if (doc.RootElement.TryGetProperty("session_id", out var s)) session = s.GetString();
+        if (doc.RootElement.TryGetProperty("hook_event_name", out var n)) name = n.GetString() ?? name;
     }
 
     if (!Directory.Exists(vault.Root)) return 0; // machine not set up: stay silent, never break a session
-    try { vault.Git.Sync(TimeSpan.FromSeconds(3), push: false); }
+    var subagent = name == "SubagentStart"; // its session has just synced, and logged the same rules
+    try { if (!subagent) vault.Git.Sync(TimeSpan.FromSeconds(3), push: false); }
     catch (VaultException e) { Console.Error.WriteLine(e.Message); }
 
-    var (text, loaded) = ContextBuilder.Build(vault, Project.Of(vault, cwd), int.Parse(Value("--part") ?? "1", CultureInfo.InvariantCulture));
+    var part = int.Parse(Value("--part") ?? "1", CultureInfo.InvariantCulture);
+    var (text, loaded) = ContextBuilder.Build(vault, Project.Of(vault, cwd), part);
     if (loaded.Count == 0 && text.Length == 0) return 0; // everything fitted in part 1
-    log.Add(session, cwd, loaded);
+    if (!subagent) log.Add(session, cwd, loaded);
+    else if (part == 1) text = ContextBuilder.ForSubagent + text;
     Console.WriteLine(hook
-        ? JsonSerializer.Serialize(new { hookSpecificOutput = new { hookEventName = "SessionStart", additionalContext = text } })
+        ? JsonSerializer.Serialize(new { hookSpecificOutput = new { hookEventName = name, additionalContext = text } })
         : text);
     return 0;
 }
@@ -117,9 +126,12 @@ int Doctor()
     Console.WriteLine($"Conformité   {Linter.Run(vault).Count} problèmes (détail : ontology-mcp lint)");
 
     var recent = ClaudeTranscriptReader.Files(options).Where(f => File.GetLastWriteTimeUtc(f) > DateTime.UtcNow.AddDays(-7)).ToList();
-    var turns = recent.Sum(f => ClaudeTranscriptReader.Read(f).Turns.Count);
+    var talks = recent.Select(f => (File: f, Turns: ClaudeTranscriptReader.Read(f).Turns.Count)).Where(t => t.Turns > 0).ToList();
+    var turns = talks.Sum(t => t.Turns);
     Console.WriteLine($"Capture      {recent.Count} conversations en 7 jours, {turns} messages de Philippe lus");
     if (recent.Count > 20 && turns == 0) Console.WriteLine("             ATTENTION : aucun message lu, le format de Claude Code a sans doute changé");
+    var lookups = talks.Select(t => ClaudeTranscriptReader.Lookups(t.File, vault.Root)).ToList();
+    Console.WriteLine($"Usage        {lookups.Count(n => n > 0)} conversations sur {talks.Count} ont consulté le coffre, {lookups.Sum()} consultations");
     if (capture.LastError is { } error) Console.WriteLine($"             Dernière erreur : {error}");
 
     var repeated = rules.Where(r => Rules.Count(r) > 1).OrderByDescending(Rules.Count).ToList();
@@ -139,6 +151,7 @@ static int Usage()
         ontology-mcp init [url] [--yes] [--all-agents] installe le coffre et branche Claude Code (et Codex, OpenCode)
         ontology-mcp context [--hook] [--part 2]       contexte de début de session, puis la suite des règles
         ontology-mcp sync | lint | doctor
+        ontology-mcp bench [fichier.tsv]               la recherche trouve-t-elle les bonnes fiches ?
         ontology-mcp capture [--since-days N] [--max N] [--dry-run]
         ontology-mcp import claude
         ontology-mcp import <dossier> --as-of AAAA-MM-JJ [--label nom]

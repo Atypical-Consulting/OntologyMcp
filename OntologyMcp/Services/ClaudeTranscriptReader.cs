@@ -92,4 +92,26 @@ public static partial class ClaudeTranscriptReader
 
     [GeneratedRegex(@"\A(?:Error: )?The user doesn't want to proceed with this tool use\..*?the user said:\n(.+)\z", RegexOptions.Singleline)]
     private static partial Regex Refusal();
+
+    /// <summary>How often the agent looked into the vault: `search` and `read` calls, and any other tool given one of its paths.</summary>
+    public static int Lookups(string file, string vault)
+    {
+        var count = 0;
+        using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        while (reader.ReadLine() is { } line)
+        {
+            if (!line.Contains("\"tool_use\"", StringComparison.Ordinal)) continue;
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                if (!doc.RootElement.TryGetProperty("message", out var m) || !m.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array) continue;
+                count += content.EnumerateArray().Count(b => Str(b, "type") == "tool_use" && (Str(b, "name") is "mcp__ontology__search" or "mcp__ontology__read"
+                    || (b.TryGetProperty("input", out var input) && input.ValueKind == JsonValueKind.Object
+                        && input.EnumerateObject().Any(p => p.Value.ValueKind == JsonValueKind.String && p.Value.GetString()!.Contains(vault, StringComparison.Ordinal)))));
+            }
+            catch (JsonException) { } // half-written last line
+        }
+
+        return count;
+    }
 }

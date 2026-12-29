@@ -61,6 +61,35 @@ public class CaptureTests
     }
 
     [Fact]
+    public void A_rewrite_that_drops_facts_is_added_instead()
+    {
+        using var t = new TestVault(git: false);
+        t.Remember("moi/materiel.md", "Mac Studio de 2025, 128 Go, disque de 1000 Go, `zsh`.", At.AddDays(-1));
+        var capture = new Capture(t.Options, t.Vault, t.Log, new Extractor(t.Options));
+        var turn = new Turn(At, "J'ai aussi un PC Windows", "");
+        capture.Apply(new([new("moi/materiel.md", "Matériel", "Machines", "Un Mac et un PC Windows.", "PC Windows")], [], []), new("s", "/x", [turn]), [turn], new HashSet<string> { "moi/materiel.md" });
+        var body = t.Vault.Load("moi/materiel.md").Body;
+        Assert.Contains("128", body);
+        Assert.Contains("PC Windows.", body);
+    }
+
+    [Theory]
+    [InlineData("Version 10.1 du 2026-01-02, port 8080, `a`", "Version 10.2 du 2026-01-02, port 8080, `a`", 0)]
+    [InlineData("Version 10.1 du 2026-01-02, port 8080, `a`", "Version récente", 4)]
+    [InlineData("Un.\n\n## Citations\n\n- 2026-01-02 : « 11 22 33 »", "Un.", 0)]
+    public void An_update_is_told_from_a_loss(string before, string after, int lost) => Assert.Equal(lost, Facts.Lost(before, after).Count);
+
+    [Fact]
+    public void Lookups_are_counted_whatever_the_tool()
+    {
+        using var t = new TestVault(git: false);
+        string Call(string name, object input) => Line(new { type = "assistant", message = new { content = new[] { new { type = "tool_use", name, input } } } });
+        var file = t.Transcript("s1", Call("mcp__ontology__search", new { query = "x" }), Call("Bash", new { command = $"cat {t.Vault.Root}/moi/x.md" }),
+            Call("Bash", new { command = "ls" }), Call("mcp__ontology__remember", new { path = "moi/x.md" }), Human(t.Vault.Root));
+        Assert.Equal(2, ClaudeTranscriptReader.Lookups(file, t.Vault.Root));
+    }
+
+    [Fact]
     public void A_note_keeps_the_words_of_philippe_even_when_the_model_drops_them()
     {
         using var t = new TestVault(git: false);

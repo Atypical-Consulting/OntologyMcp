@@ -20,10 +20,12 @@ Claude Code caps the output of a hook at 10,000 characters. With 118 rules apply
 
 ## Decision Outcome
 
-Chosen option: **load everything**. The cap applies to each hook, not to their sum. A rule such as "never print a key" shares no word with the prompts it applies to, so a search would miss it, and strong models improve with the full set (arXiv 2611.26361). General rules come first, then the project, then the technical ones.
+Chosen option: **load everything**. The cap applies to each hook, not to their sum. A rule such as "never print a key" shares no word with the prompts it applies to, so a search would miss it. For 29 corrections, showing only the relevant ones did no better than showing all (54.0% against 55.0% followed, arXiv 2606.13174). General rules come first, then the project, then the technical ones.
 
 ## Consequences
 
 - Up to 9,500 more characters per session, only when the first part is full.
+- The hooks have no matcher, so the rules also come back after a compaction.
+- Loading is not obeying: no study found measures more than 50 real rules in a coding agent. ADR 7 adds refusals in code.
 - About 200 rules fit. Beyond that, the second part says how many are missing.
 - `ontology-mcp init --yes` must run again on each machine to add the second hook.

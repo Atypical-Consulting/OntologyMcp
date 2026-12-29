@@ -34,6 +34,14 @@ public class ServerTests
         Assert.Equal(["read", "record_correction", "remember", "retire", "search"], (await client.ListToolsAsync()).Select(x => x.Name).Order());
 
         await client.CallToolAsync("remember", Note("moi/saison.md"));
+        t.Remember("moi/dates.md", "Le 2026-01-02, le 2026-03-04 et le 2026-05-06.\n\n## Citations\n\n- 2026-01-02 : « mot pour mot »");
+        var lossy = await client.CallToolAsync("remember", Note("moi/dates.md"));
+        Assert.True(lossy.IsError);
+        Assert.Contains("2026-03-04", TextOf(lossy));
+        var kept = Note("moi/dates.md");
+        kept["body"] = "Dates : 2026-01-02, 2026-03-04, 2026-05-06, 2026-07-08.";
+        await client.CallToolAsync("remember", kept);
+        Assert.Contains("mot pour mot", t.Vault.Load("moi/dates.md").Body);
         Assert.Contains("moi/saison.md", TextOf(await client.CallToolAsync("search", new Dictionary<string, object?> { ["query"] = "ete" })));
         Assert.Contains("moi/_index.md", TextOf(await client.CallToolAsync("read", new Dictionary<string, object?>())));
         Assert.Contains("Règle créée", TextOf(await client.CallToolAsync("record_correction", new Dictionary<string, object?>
@@ -63,8 +71,10 @@ public class ServerTests
         Assert.Equal("", t.Git("status", "--porcelain"));
     }
 
-    [Fact]
-    public void The_hook_answers_json_with_accents_and_logs_what_was_loaded()
+    [Theory]
+    [InlineData("SessionStart")]
+    [InlineData("SubagentStart")]
+    public void The_hook_answers_json_with_accents_and_logs_what_was_loaded(string name)
     {
         using var t = new TestVault();
         t.Correct("Réponds en français", "en français svp");
@@ -75,11 +85,14 @@ public class ServerTests
         };
         info.Environment["ONTOLOGY_STATE"] = t.Options.StateDir;
         using var p = Process.Start(info)!;
-        p.StandardInput.Write(JsonSerializer.Serialize(new { session_id = "s1", cwd = t.Vault.Root, source = "startup" }));
+        p.StandardInput.Write(JsonSerializer.Serialize(new { session_id = "s1", cwd = t.Vault.Root, source = "startup", hook_event_name = name }));
         p.StandardInput.Close();
         var json = JsonNode.Parse(p.StandardOutput.ReadToEnd())!;
         Assert.Contains("Réponds en français", json["hookSpecificOutput"]!["additionalContext"]!.GetValue<string>());
-        Assert.True(t.Log.WasLoaded(t.Vault.All()[0].Name, "s1", null));
+        // Claude Code ignores the context when the name is not the event it fired.
+        Assert.Equal(name, json["hookSpecificOutput"]!["hookEventName"]!.GetValue<string>());
+        Assert.Equal(name == "SubagentStart", json["hookSpecificOutput"]!["additionalContext"]!.GetValue<string>().StartsWith(ContextBuilder.ForSubagent, StringComparison.Ordinal));
+        Assert.Equal(name == "SessionStart", t.Log.WasLoaded(t.Vault.All()[0].Name, "s1", null));
     }
 
     [Fact]
@@ -87,15 +100,22 @@ public class ServerTests
     {
         using var t = new TestVault(git: false);
         var file = Path.Combine(t.Vault.Root, "settings.json");
-        File.WriteAllText(file, """{ "model": "opus", "hooks": { "SessionStart": [ { "matcher": "startup", "hooks": [] } ], "Stop": [] } }""");
-        Installer.AddHook(file);
+        File.WriteAllText(file, """{ "model": "opus", "hooks": { "SessionStart": [ { "matcher": "startup", "hooks": [] } ], "Stop": [] }, "permissions": { "deny": ["Bash(rm *)"] } }""");
+        string[] deny = ["Bash(tmutil deletelocalsnapshots*)"];
+        Assert.Equal(5, Installer.Connect(file, deny, apply: false).Count);
+        Assert.False(File.Exists(file + ".ontology.bak"));
+        Installer.Connect(file, deny, apply: true);
         var once = File.ReadAllText(file);
-        Installer.AddHook(file);
+        Assert.Empty(Installer.Connect(file, deny, apply: true));
         Assert.Equal(once, File.ReadAllText(file));
         var root = JsonNode.Parse(File.ReadAllText(file))!;
         Assert.Equal("opus", root["model"]!.GetValue<string>());
         Assert.Equal(3, root["hooks"]!["SessionStart"]!.AsArray().Count);
         Assert.EndsWith("--part 2", root["hooks"]!["SessionStart"]![2]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.Equal(2, root["hooks"]!["SubagentStart"]!.AsArray().Count);
+        // Without a matcher the rules come back after a compaction.
+        Assert.Null(root["hooks"]!["SessionStart"]![1]!["matcher"]);
+        Assert.Equal(["Bash(rm *)", deny[0]], root["permissions"]!["deny"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.NotNull(root["hooks"]!["Stop"]);
         Assert.True(File.Exists(file + ".ontology.bak"));
     }
