@@ -7,6 +7,7 @@ personal data here, tests included.
 - `Services/Vault.cs`: every write goes through `Vault.Write` (cross-process lock, reindex, commit).
 - `Services/IndexBuilder.cs`: indexes are a pure function of the notes. No dates, stable order, or machines
   would commit against each other forever.
+- `Services/Search.cs`: run `ontology-mcp bench` before and after changing it.
 - `Services/GitSync.cs`: merge, never rebase. Network calls stay outside the vault lock.
 - `Services/Rules.cs`: rules must stay readable by `adr-mcp` (see `docs/adr/0002`).
 - `Services/ClaudeTranscriptReader.cs`: the only code that knows Claude Code's private transcript format.

@@ -106,6 +106,15 @@ public class VaultTests
         Assert.Equal(2, hits.Count);
     }
 
+    [Fact]
+    public void Bench_reports_the_questions_the_search_misses()
+    {
+        using var t = new TestVault(git: false);
+        t.Remember("maison/volet.md", "Le volet du garage.", title: "Volet");
+        Assert.Equal(["2 questions : 1 dans les 8 premiers, 1 en tête", "- manquée (absente) : chauffage → maison/volet.md"],
+            Search.Bench(t.Vault.All(), ["# commentaire", "ouvrir les volets\tmaison/volet.md", "chauffage\tmaison/volet.md"]));
+    }
+
     [Theory]
     [InlineData("https://bsca.ghe.com/bsca-dev/horizon-hub.git", "/x/horizon-hub", "bsca/horizon-hub")]
     [InlineData("git@github.com:phmatray/FormCraft.git", @"C:\src\FormCraft", "projets/formcraft")]

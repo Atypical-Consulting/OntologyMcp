@@ -41,6 +41,15 @@ public sealed class OntologyTools(Vault vault, LoadLog log, BackgroundLoop loop,
             throw new VaultException("Ce fichier est géré par l'outil. Pour une règle, utilise record_correction.");
         vault.Write($"Note : {p}", Agent, () =>
         {
+            if (vault.Exists(p))
+            {
+                var current = vault.Load(p).Body;
+                if (Facts.Lost(current, body) is { Count: > 0 } lost)
+                    throw new VaultException($"Refusé : {lost.Count} éléments de la fiche actuelle disparaîtraient ({Text.OneLine(string.Join(", ", lost), 400)}). Garde ceux qui restent vrais ; si tout est périmé, retire la fiche puis recrée-la.");
+                if (!MarkdownSections.HasSection(body, Facts.Quotes) && MarkdownSections.GetSection(current, Facts.Quotes) is { } quotes)
+                    body = MarkdownSections.SetSection(body, Facts.Quotes, quotes.Trim());
+            }
+
             vault.Save(new Note
             {
                 Path = p, Title = title, Description = Text.OneLine(description, 120), Body = body, Updated = DateTimeOffset.UtcNow, Source = Agent

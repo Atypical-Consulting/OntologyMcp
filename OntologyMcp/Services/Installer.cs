@@ -6,6 +6,12 @@ namespace OntologyMcp.Services;
 /// <summary>Per-machine setup: clones the vault and connects Claude Code, and Codex and OpenCode on request.</summary>
 internal static class Installer
 {
+    /// <summary>In the vault: one Claude Code permission rule per line, refused on every machine.</summary>
+    internal const string Denied = "interdits.txt";
+
+    // Sub-agents do not run SessionStart. No matcher: SessionStart must also run after a compaction, which erases the rules.
+    private static readonly string[] Events = ["SessionStart", "SubagentStart"];
+
     // Each hook is capped on its own: the second one brings the rules that do not fit in the first.
     private static readonly string[] Hooks = ["ontology-mcp context --hook", "ontology-mcp context --hook --part 2"];
 
@@ -31,8 +37,8 @@ internal static class Installer
         foreach (var dir in options.ClaudeDirs.Where(Directory.Exists))
         {
             var settings = Path.Combine(dir, "settings.json");
-            if (Missing(settings) is { Count: > 0 } missing)
-                steps.Add(($"{settings} : ajouter les hooks SessionStart `{string.Join("`, `", missing)}`", () => AddHook(settings)));
+            if (Connect(settings, DenyRules(vault), apply: false) is { Count: > 0 } missing)
+                steps.Add(($"{settings} : ajouter {string.Join(", ", missing)}", () => Connect(settings, DenyRules(vault), apply: true)));
             // Claude Code owns ~/.claude.json: let its CLI edit it.
             if (!Shell.Run(["claude", "mcp", "get", "ontology"], home).Ok)
                 steps.Add(("claude mcp add --scope user ontology -- ontology-mcp", () => Must("claude", "mcp", "add", "--scope", "user", "ontology", "--", "ontology-mcp")));
@@ -76,24 +82,47 @@ internal static class Installer
         });
     }
 
-    private static List<string> Missing(string settings)
-    {
-        var text = File.Exists(settings) ? File.ReadAllText(settings) : "";
-        return [.. Hooks.Where(h => !text.Contains($"\"{h}\"", StringComparison.Ordinal))];
-    }
+    private static List<string> DenyRules(Vault vault) => File.Exists(vault.Full(Denied))
+        ? [.. File.ReadAllLines(vault.Full(Denied)).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#'))]
+        : [];
 
-    internal static void AddHook(string settings)
+    /// <summary>Adds the hooks and refusals that are missing, and returns them. Nothing already there is touched.</summary>
+    internal static List<string> Connect(string settings, IReadOnlyList<string> deny, bool apply)
     {
-        var missing = Missing(settings);
         var root = File.Exists(settings) ? JsonNode.Parse(File.ReadAllText(settings))!.AsObject() : [];
+        var added = new List<string>();
+        foreach (var name in Events)
+        {
+            var groups = Child(Child(root, "hooks", new JsonObject()), name, new JsonArray());
+            foreach (var hook in Hooks.Where(h => !groups.Any(g => g?["hooks"] is JsonArray a && a.Any(x => (string?)x?["command"] == h))).ToList())
+            {
+                groups.Add(new JsonObject { ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = hook, ["timeout"] = 15 }) });
+                added.Add($"hook {name} `{hook}`");
+            }
+        }
+
+        foreach (var rule in deny)
+        {
+            var refused = Child(Child(root, "permissions", new JsonObject()), "deny", new JsonArray());
+            if (refused.Any(x => (string?)x == rule)) continue;
+            refused.Add(rule);
+            added.Add($"interdit `{rule}`");
+        }
+
+        if (!apply || added.Count == 0) return added;
         if (File.Exists(settings)) File.Copy(settings, settings + ".ontology.bak", overwrite: true);
-        if (root["hooks"] is not JsonObject hooks) root["hooks"] = hooks = [];
-        if (hooks["SessionStart"] is not JsonArray start) hooks["SessionStart"] = start = [];
-        foreach (var hook in missing) start.Add(new JsonObject { ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = hook, ["timeout"] = 15 }) });
         File.WriteAllText(settings, root.ToJsonString(new JsonSerializerOptions
         {
             WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         }) + "\n");
+        return added;
+    }
+
+    private static T Child<T>(JsonObject parent, string name, T created) where T : JsonNode
+    {
+        if (parent[name] is T found) return found;
+        parent[name] = created;
+        return created;
     }
 
     private static void Must(params string[] command)

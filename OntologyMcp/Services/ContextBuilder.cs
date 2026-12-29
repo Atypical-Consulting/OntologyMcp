@@ -8,6 +8,9 @@ public static class ContextBuilder
     /// <summary>Claude Code moves anything over 10,000 characters to a file; stay below.</summary>
     public const int Budget = 9500;
 
+    /// <summary>Put before the text for a sub-agent, which cannot talk to Philippe.</summary>
+    public const string ForSubagent = "Tu es un sous-agent : applique ces règles à ta tâche. Ce qui demande l'accord de Philippe, ne le fais pas, signale-le à l'agent principal.\n";
+
     /// <summary>
     /// Claude Code caps each hook, not their sum: a second hook asks for part 2, the rules that did not fit in part 1.
     /// ponytail: two parts hold about 200 rules; add a hook with part 3 if the second one ever ends with "autres".
