@@ -13,10 +13,13 @@ public sealed class OntologyTools(Vault vault, LoadLog log, BackgroundLoop loop,
     [Description("Find notes and rules about Philippe, his company, projects and preferences. Returns paths and one-line descriptions; then read only the useful one.")]
     public string Search([Description("Words to look for, French or English")] string query)
     {
-        var hits = Services.Search.Find(vault.All(), query);
-        return hits.Count == 0
-            ? "Aucun résultat."
-            : string.Join("\n", hits.Select(h => $"- {h.Path} : {h.Title}" + (h.Description is null ? "" : $" ({h.Description})")));
+        var notes = vault.All();
+        var hits = Services.Search.Find(notes, query);
+        var terms = Vocabulary.Named(notes, query);
+        return (terms.Count == 0 ? "" : $"Vocabulaire de Philippe :\n{string.Join("\n", terms.Select(t => t.Line))}\n\n")
+            + (hits.Count == 0
+                ? "Aucun résultat."
+                : string.Join("\n", hits.Select(h => $"- {h.Path} : {h.Title}" + (h.Description is null ? "" : $" ({h.Description})"))));
     }
 
     [McpServerTool(Name = "read", ReadOnly = true)]
