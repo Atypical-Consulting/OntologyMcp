@@ -1,5 +1,7 @@
 # OntologyMcp
 
+<!-- mcp-name: io.github.Atypical-Consulting/ontology-mcp -->
+
 An MCP server that gives AI agents durable context about their owner: identity, company, projects, and
 the rules to follow. It replaces the agent's own memory. The data is a separate git repository of plain
 Markdown (the *vault*), so it outlives any agent.
@@ -51,7 +53,7 @@ The reasons are in [`docs/adr/`](docs/adr).
 Needs the .NET 11 SDK, git and, for automatic capture, a signed-in `claude` CLI.
 
 ```bash
-dotnet run build.cs -- install
+dotnet tool install --global OntologyMcp
 ontology-mcp init https://github.com/<you>/<vault>.git        # shows what would change
 ontology-mcp init https://github.com/<you>/<vault>.git --yes  # add --all-agents for Codex and OpenCode
 ```
@@ -67,8 +69,8 @@ ontology-mcp import claude
 { "autoMemoryEnabled": false, "cleanupPeriodDays": 365 }
 ```
 
-To update, `git pull`, then `dotnet run build.cs -- install` and `ontology-mcp init --yes`, which adds what is missing.
-Open sessions keep the previous version.
+To update, `dotnet tool update --global OntologyMcp`, then `ontology-mcp init --yes`, which adds what is missing.
+Open sessions keep the previous version. From a clone, `dotnet run build.cs -- install` installs your local build.
 
 ## Commands
 

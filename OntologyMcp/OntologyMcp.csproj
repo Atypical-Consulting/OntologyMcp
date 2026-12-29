@@ -7,6 +7,7 @@
     <ToolCommandName>ontology-mcp</ToolCommandName>
     <PackageId>OntologyMcp</PackageId>
     <Description>MCP server for a personal Markdown context vault shared by AI agents and machines.</Description>
+    <PackageTags>mcp;ai;agents;memory;context;markdown;claude-code</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
@@ -23,6 +24,7 @@
 
   <ItemGroup>
     <None Include="../README.md;../icon.png" Pack="true" PackagePath="/" />
+    <None Include="../.mcp/server.json" Pack="true" PackagePath="/.mcp/" />
   </ItemGroup>
 
   <ItemGroup>

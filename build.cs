@@ -29,5 +29,6 @@ partial class OntologyMcpBuild(string[] args) : IsotopeBuild(args)
     }
 
     [Target, After(nameof(Pack))]
-    Cmd Install() => new("dotnet", "tool", "update", "--global", "OntologyMcp", "--source", Path.GetFullPath(Packages));
+    Cmd Install() => new("dotnet", "tool", "update", "--global", "OntologyMcp", "--source", Path.GetFullPath(Packages),
+        "--allow-downgrade"); // from a published version to this local build
 }
