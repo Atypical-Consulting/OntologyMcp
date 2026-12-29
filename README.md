@@ -1,17 +1,32 @@
 # OntologyMcp
 
-An MCP server that gives AI agents durable context about their owner: who he is, his company, his
-projects, and the rules he expects them to follow. The data is a separate git repository of plain
+An MCP server that gives AI agents durable context about their owner: identity, company, projects, and
+the rules to follow. It replaces the agent's own memory. The data is a separate git repository of plain
 Markdown (the *vault*), so it outlives any agent.
 
 - **Two hops.** `AGENTS.md` (map) → `_index.md` (router) → one note. 64 × 64 entries, about 4,000 files.
-- **A correction becomes a rule.** Rules are ADR files in `memory/`. Giving the same correction twice
-  is a failure: the rule is widened if the agent never received it, or made critical if it was ignored.
+- **A correction becomes a rule.** Rules are ADR files in `memory/`, loaded into every session they apply to.
+  Giving the same correction twice is a failure: the rule is widened if the agent never received it, or made
+  critical if it was ignored.
+- **`memory/` stays small.** It holds the owner's corrections and the guardrails (irreversible actions, money,
+  secrets, production). Other ways of working are notes in the folder of their subject, opened when needed.
 - **It feeds itself.** The server reads finished Claude Code conversations and keeps what matters.
   Every change must quote the owner's own words; the code checks the quote and keeps it in the note.
 - **It dreams.** Once a day at most, when rules have changed, it rereads them all and merges those that say the
   same thing. Quotes are kept, each merge is one commit, and a merge you revert is never tried again.
 - **Several machines.** Each write is a commit. Machines merge through git, offline included.
+
+## The vault
+
+| Path | Content |
+|---|---|
+| `AGENTS.md`, `*/_index.md`, `memory/<scope>.md` | Generated map, routers and rule lists: never edit them |
+| `memory/YYYYMMDD-*.md` | One rule per file, with its scope (`global`, `technique`, a project…) and every dated correction |
+| `projets/<repo>/` | One folder per repository, matched by its name; `a-propos.md` says what it is |
+| `methode*.md` | Ways of working in that folder. The session start names the ones that apply, without loading them |
+| `technique/`, `agents/`, `entreprise/`, `moi/`… | What holds beyond one project; `technique/methode/` has one note per subject |
+
+Notes stay under 6 KB. `## Citations` keeps the last five sentences of the owner a note comes from.
 
 ## Architecture
 
@@ -36,6 +51,20 @@ dotnet run build.cs -- install
 ontology-mcp init https://github.com/<you>/<vault>.git        # shows what would change
 ontology-mcp init https://github.com/<you>/<vault>.git --yes  # add --all-agents for Codex and OpenCode
 ```
+
+On a machine that already has notes in Claude Code's memory, load them, then turn that memory off so that only one
+remains. In `~/.claude/settings.json`, a longer retention also leaves capture time to read every conversation:
+
+```bash
+ontology-mcp import claude
+```
+
+```json
+{ "autoMemoryEnabled": false, "cleanupPeriodDays": 365 }
+```
+
+To update, `git pull`, then `dotnet run build.cs -- install` and `ontology-mcp init --yes`, which adds what is missing.
+Open sessions keep the previous version.
 
 ## Commands
 

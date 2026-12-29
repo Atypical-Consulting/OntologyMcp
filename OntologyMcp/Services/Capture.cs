@@ -229,7 +229,8 @@ public sealed class Capture(Options options, Vault vault, LoadLog log, Extractor
         - projets/<projet>/ : un dossier par dépôt ; bsca/<projet>/ : tout ce qui concerne le client BSCA
         - chaine/ : la chaîne YouTube Atypical Craft (à ne pas confondre avec Atypical Consulting) ; maison/ : domotique, réseau, maison
         - technique/ : savoir technique valable pour plusieurs projets ; agents/ : sous-agents et travail en parallèle
-        Une fiche a-propos.md par dossier de projet dit en une ligne ce qu'est le projet.
+        Une fiche a-propos.md par dossier de projet dit en une ligne ce qu'est le projet. Sa fiche methode.md réunit les façons d'y travailler ;
+        celles qui valent pour plusieurs projets vont dans technique/methode/<sujet>.md.
         Une fiche = un sujet, moins de 6 Ko. `description` : 120 caractères au plus, dit ce qu'on trouve dans la fiche.
         Écris en français, phrases courtes, dates absolues. Jamais de mot de passe, clé ou jeton : note seulement où il est rangé.
         """;

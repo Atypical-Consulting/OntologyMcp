@@ -39,6 +39,11 @@ public static class ContextBuilder
         var sb = new StringBuilder("\n## Carte\n");
         if (project.Name is not null && folders.Contains(project.Folder)) sb.Append($"- Projet courant : {project.Folder}/{Vault.Router}\n");
 
+        // How to work here is not loaded, only corrections and guardrails are: name the files or nobody opens them.
+        var methods = vault.Paths().Where(p => !Vault.IsGenerated(p) && project.Scopes.Append("agents").Append(project.Folder)
+            .Any(f => p.StartsWith($"{f}/methode", StringComparison.Ordinal))).ToList();
+        if (methods.Count > 0) sb.Append($"- Façons de travailler, à lire avant d'agir sur le sujet : {string.Join(", ", methods)}\n");
+
         // Rules of a subject that is not the current one are not loaded, so say where they are.
         var domains = vault.All().Where(Rules.IsActive).Select(Rules.ScopeOf).Distinct()
             .Where(s => folders.Contains(s) && !project.Scopes.Contains(s)).Order(StringComparer.Ordinal).Select(s => $"{Vault.Rules}/{s}.md").ToList();
