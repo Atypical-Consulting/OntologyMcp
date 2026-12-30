@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "title": "OntologyMcp",
   "description": "Durable, git-synced personal context for AI agents, kept as plain Markdown.",
+  "websiteUrl": "https://atypical-consulting.github.io/OntologyMcp/",
   "packages": [
     {
       "registryType": "nuget",

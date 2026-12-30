@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OntologyMcp: say it once</title>
+<meta name="description" content="An MCP server that turns each correction you give an AI agent into a rule, kept as Markdown in a git repository you own.">
+<link rel="canonical" href="https://atypical-consulting.github.io/OntologyMcp/">
+<meta property="og:title" content="OntologyMcp: say it once">
+<meta property="og:description" content="An MCP server that turns each correction you give an AI agent into a rule, kept as Markdown in a git repository you own.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://atypical-consulting.github.io/OntologyMcp/">
+<meta property="og:image" content="https://atypical-consulting.github.io/OntologyMcp/og.png">
+<meta property="og:image:alt" content="A green chalkboard where the same correction is wiped down to one yellow line: Use pnpm here, not npm.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4a3d'/%3E%3Cpath d='M7 10h18M7 22h18' stroke='%23f3f6ee' stroke-opacity='.35' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M7 16h18' stroke='%23ffe27a' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Playwrite+BE+WAL:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--board:#1f4a3d;--deep:#173a30;--chalk:#f3f6ee;--dust:#b9d0c4;--yellow:#ffe27a;--wood:#c98b4e;--wood2:#8f5a2b;--ink:#14231d;--line:#c5d3ca}
+*{box-sizing:border-box;min-width:0}
+::selection{background:var(--yellow);color:var(--ink)}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--board);color:var(--chalk);font:17px/1.6 "Atkinson Hyperlegible Next",Verdana,sans-serif;overflow-x:clip}
+.w{max-width:1160px;margin:auto;padding-inline:clamp(18px,4vw,40px)}
+a{color:inherit;text-underline-offset:.22em}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px;border-radius:3px}
+code,pre{font-family:"Atkinson Hyperlegible Mono",Menlo,monospace}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(1.9rem,4vw,2.9rem)}
+h3{font-size:1.2rem;letter-spacing:0}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+nav{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:20px}
+nav b{font-size:1.1rem}
+nav div{display:flex;gap:24px}
+nav a{padding-block:10px}
+
+.board{background:radial-gradient(60% 45% at 74% 32%,#ffffff12,transparent),radial-gradient(50% 40% at 20% 85%,#ffffff0d,transparent),var(--board)}
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,5vw,72px);align-items:center;padding-block:clamp(16px,3vw,36px) clamp(48px,6vw,76px)}
+.lines{list-style:none;margin:0;padding:0;font:300 clamp(1.05rem,2.75vw,2.3rem)/2.15 "Playwrite BE WAL",cursive;white-space:nowrap}
+.lines li{color:var(--chalk);transition:opacity .7s cubic-bezier(.16,1,.3,1),filter .7s,clip-path .7s cubic-bezier(.16,1,.3,1);clip-path:inset(-30% -10% -30% -5%)}
+.lines li:nth-child(even){transform:translateX(.35em) rotate(-.25deg)}
+.lines li:nth-child(3n){transform:translateX(-.1em) rotate(.3deg)}
+.lines .keep{color:var(--yellow);font-weight:400}
+.wiped li:not(.keep){opacity:.13;filter:blur(3px)}
+h1{font-size:clamp(2.9rem,7vw,5.4rem);letter-spacing:-.035em}
+.hero p{font-size:1.2rem;margin-top:20px;max-width:38ch}
+.act{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn,button{font-family:inherit;font-size:1rem;font-weight:600;line-height:1;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--chalk);background:none;color:var(--chalk);display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;transition:background .2s,color .2s}
+.btn:hover,button:hover{background:var(--chalk);color:var(--ink)}
+.btn.main{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.btn.main:hover{background:#fff0b3;border-color:#fff0b3}
+.ledge{height:22px;background:linear-gradient(var(--wood),var(--wood2));position:relative}
+.ledge i{position:absolute;bottom:18px;height:11px;border-radius:3px;background:var(--chalk);width:64px;left:12%}
+.ledge i+i{background:var(--yellow);width:38px;left:calc(12% + 84px)}
+.ledge i+i+i{left:auto;right:14%;width:112px;height:30px;border-radius:4px 4px 2px 2px;background:linear-gradient(#5d3a1c 0 45%,#dfe5dc 45%)}
+
+.paper{background:#fbfdfa;color:var(--ink)}
+section{padding-block:clamp(60px,8vw,108px)}
+section>.w>p{margin-top:16px;font-size:1.12rem}
+.path{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) minmax(0,.9fr);gap:28px;margin-top:44px;align-items:start}
+.path h3{margin-bottom:12px}
+.path p{font-size:1rem;margin-top:14px;color:#3d5148}
+.say{font:400 clamp(.8rem,1.28vw,.95rem)/2 "Playwrite BE WAL",cursive;background:var(--board);color:var(--yellow);padding:18px 16px;border-radius:6px;white-space:nowrap}
+pre{margin:0;padding:18px 20px;border-radius:6px;font-size:.86rem;line-height:1.65;overflow-x:auto;background:var(--deep);color:var(--chalk)}
+.paper pre.file{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+pre mark{box-decoration-break:clone;-webkit-box-decoration-break:clone;background:var(--yellow);color:var(--ink);padding:.1em .15em}
+.nb{white-space:nowrap}
+small{display:block;font-size:.9rem;margin-top:26px;color:#4a6156}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,6vw,84px);align-items:center}
+.two p{margin-top:18px}
+dl{margin:44px 0 0;display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);border-top:2px solid var(--ink)}
+dt,dd{margin:0;padding-block:20px;border-bottom:1px solid var(--line)}
+dt{font-weight:800;font-size:1.2rem;line-height:1.3;padding-right:24px}
+dd{max-width:none}
+dd p{max-width:68ch}
+.cmd{display:flex;align-items:stretch;gap:10px;margin-top:14px}
+.cmd pre{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}pre.file{white-space:pre-wrap;font-size:.8rem}
+.steps{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:26px;max-width:860px}
+.steps p{margin-top:4px;color:var(--dust)}
+.steps+.fit{margin-top:48px;padding-top:26px;border-top:1px solid #ffffff3d;color:var(--dust)}
+.fit b{color:var(--chalk)}
+footer{background:var(--deep);padding-block:30px}
+footer .w{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+@media(max-width:880px){.say{font-size:1rem}.hero,.path,.two{grid-template-columns:minmax(0,1fr)}.hero{gap:18px}.lines{order:2;font-size:clamp(1rem,5.4vw,2rem)}dl{grid-template-columns:minmax(0,1fr)}dt{border:0;padding-bottom:0}dd{padding-top:6px}}
+@media(max-width:520px){pre.tree{font-size:.68rem;padding:14px 12px;white-space:pre}.cmd{flex-direction:column}.cmd button{align-self:start}nav div{gap:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="board">
+  <nav class="w"><b>OntologyMcp</b><div><a href="#install">Install</a><a href="https://github.com/Atypical-Consulting/OntologyMcp">GitHub</a></div></nav>
+  <div class="w hero">
+    <ol class="lines" id="lines" aria-label="The same correction, written seven times on a chalkboard">
+      <li>Use pnpm here, not npm.</li><li>Use pnpm here, not npm.</li><li>Use pnpm here, not npm.</li>
+      <li class="keep">Use pnpm here, not npm.</li>
+      <li>Use pnpm here, not npm.</li><li>Use pnpm here, not npm.</li><li>Use pnpm here, not npm.</li>
+    </ol>
+    <div>
+      <h1>Say it once.</h1>
+      <p>OntologyMcp turns each correction you give an AI agent into a rule, kept in a git repository you own. Every session it applies to starts with it.</p>
+      <div class="act"><a class="btn main" href="#install">Install it</a><button id="wipe" type="button" aria-pressed="false">Wipe the board</button></div>
+    </div>
+  </div>
+  <div class="ledge" aria-hidden="true"><i></i><i></i><i></i></div>
+</header>
+
+<main>
+<section class="paper"><div class="w">
+  <h2>From a remark to a rule</h2>
+  <p>You correct the agent the way you always do. The rest is a Markdown file you can read, edit and revert.</p>
+  <div class="path">
+    <div><h3>You say it</h3><div class="say">No, use pnpm here, not npm.</div><p>The agent calls <code>record_correction</code>. If it forgets, the server finds the correction when it reads the finished conversation.</p></div>
+    <div><h3>It is written down</h3><pre class="file">---
+title: Use pnpm, never npm.
+status: accepted
+date: 2026-12-29
+tags:
+- scope:global
+---
+
+## Decision
+
+Use pnpm, never npm.
+
+## Corrections
+
+- 2026-12-29 : <mark>« No, use pnpm here, not npm. »</mark></pre><p>With your exact words. When it reads conversations, a change it cannot back with a quote of yours is rejected in code.</p></div>
+    <div><h3>The next session has it</h3><pre>## Règles à suivre
+
+- Use pnpm, never npm.</pre><p>A hook adds the rules that apply to the project, for sub-agents too. If you ever repeat yourself, the rule is widened or made critical.</p></div>
+  </div>
+  <small>Sample correction. The file is the real format, shortened.</small>
+</div></section>
+
+<section class="board"><div class="w two">
+  <div><h2>Your context is a folder, not a feature</h2>
+  <p>Notes and rules live in a separate git repository, the vault. Nothing in it belongs to one agent or one vendor, so it outlives both.</p>
+  <p>An agent finds its way in two hops: the map, then a folder’s index, then one note. It opens only what the task needs.</p></div>
+  <pre class="tree">vault/
+├─ AGENTS.md         the map, generated
+├─ memory/           your rules, one per file
+├─ moi/              who you are
+├─ entreprise/       your company
+├─ projets/
+│  └─ webshop/
+│     ├─ _index.md   what is here, generated
+│     ├─ a-propos.md what the project is
+│     └─ methode.md  how you work on it
+└─ technique/        knowledge across projects</pre>
+</div></section>
+
+<section class="paper"><div class="w">
+  <h2>What it does while you work</h2>
+  <dl>
+    <dt>Reads finished conversations</dt><dd><p>Ten minutes after a Claude Code conversation goes quiet, it asks your own <code>claude</code> CLI what is worth keeping. Most of the time, nothing is.</p></dd>
+    <dt>Merges rules that repeat</dt><dd><p>Once a day at most, it rereads the rules and merges those that say the same thing. Each merge is one commit. Revert it, and it is never tried again.</p></dd>
+    <dt>Follows you across machines</dt><dd><p>Every write is a commit, and machines meet through git, offline included. On each machine, the server and its hooks install the same way.</p></dd>
+    <dt>Refuses what must not happen</dt><dd><p>List forbidden commands in the vault. They become Claude Code permission rules, so a refusal does not depend on the agent remembering.</p></dd>
+    <dt>Keeps secrets out</dt><dd><p>A note that looks like it holds a password, key or token is not saved.</p></dd>
+  </dl>
+</div></section>
+
+<section class="board" id="install"><div class="w">
+  <h2>Install it</h2>
+  <p>On macOS, Windows or Linux, with the .NET 11 SDK and git.</p>
+  <ol class="steps">
+    <li><h3>Get the tool</h3><div class="cmd"><pre>dotnet tool install --global OntologyMcp</pre><button type="button">Copy</button></div></li>
+    <li><h3>Connect an empty private repository</h3><p>Without <code>--yes</code>, it only shows what would change.</p><div class="cmd"><pre>ontology-mcp init https://github.com/you/vault.git <span class="nb">--yes</span></pre><button type="button">Copy</button></div></li>
+  </ol>
+  <p class="fit"><b>Before you start.</b> It is made for Claude Code; Codex and OpenCode get a pointer to the map. Reading conversations needs a signed-in <code>claude</code> CLI and uses your plan. The server’s own messages and folder names are in French for now; your notes are in your language.</p>
+</div></section>
+</main>
+<footer><div class="w"><span>MIT license, by <a href="https://www.atypical.consulting">Atypical Consulting</a></span><span><a href="https://github.com/Atypical-Consulting/OntologyMcp/tree/dev/docs/adr">Why it works this way</a></span></div></footer>
+<script>{
+const l=document.getElementById('lines'),w=document.getElementById('wipe');
+const set=on=>{l.classList.toggle('wiped',on);w.setAttribute('aria-pressed',on);w.textContent=on?'Write it all again':'Wipe the board'};
+w.onclick=()=>set(!l.classList.contains('wiped'));
+for(const b of document.querySelectorAll('.cmd button'))b.onclick=async()=>{let ok='Copied';try{await navigator.clipboard.writeText(b.previousElementSibling.textContent)}catch{ok='Select it by hand'}b.textContent=ok;setTimeout(()=>b.textContent='Copy',1600)};
+}</script>
+</body></html>
