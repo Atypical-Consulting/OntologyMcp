@@ -18,6 +18,8 @@ Markdown (the *vault*), so it outlives any agent.
   same thing. Quotes are kept, each merge is one commit, and a merge you revert is never tried again.
 - **Several machines.** Each write is a commit. Machines merge through git, offline included.
 
+Site: <https://atypical-consulting.github.io/OntologyMcp/>
+
 ## The vault
 
 | Path | Content |
