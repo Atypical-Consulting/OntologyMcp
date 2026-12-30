@@ -5,7 +5,11 @@
       "release-type": "simple",
       "package-name": "ontology-mcp",
       "include-component-in-tag": false,
-      "extra-files": [{ "type": "generic", "path": "Directory.Build.props" }]
+      "extra-files": [
+        { "type": "generic", "path": "Directory.Build.props" },
+        { "type": "json", "path": ".mcp/server.json", "jsonpath": "$.version" },
+        { "type": "json", "path": ".mcp/server.json", "jsonpath": "$.packages[0].version" }
+      ]
     }
   }
 }
