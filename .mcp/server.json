@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Atypical-Consulting/ontology-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "OntologyMcp",
   "description": "Durable, git-synced personal context for AI agents, kept as plain Markdown.",
   "packages": [
     {
       "registryType": "nuget",
       "identifier": "OntologyMcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       }
