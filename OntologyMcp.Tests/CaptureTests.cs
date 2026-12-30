@@ -12,7 +12,7 @@ public class CaptureTests
     private static string Human(string text) => Line(new { type = "user", origin = new { kind = "human" }, timestamp = At, cwd = "/x/koine", message = new { content = text } });
 
     [Fact]
-    public void Only_what_philippe_typed_is_read()
+    public void Only_what_the_user_typed_is_read()
     {
         using var t = new TestVault(git: false);
         var file = t.Transcript("s1",
@@ -90,19 +90,19 @@ public class CaptureTests
     }
 
     [Fact]
-    public void A_note_keeps_the_words_of_philippe_even_when_the_model_drops_them()
+    public void A_note_keeps_the_words_of_the_user_even_when_the_model_drops_them()
     {
         using var t = new TestVault(git: false);
         var capture = new Capture(t.Options, t.Vault, t.Log, new Extractor(t.Options));
         for (var i = 0; i < 7; i++)
         {
-            var turn = new Turn(At.AddDays(i), $"En ce moment je travaille chez BSCA, semaine {i}", "");
-            capture.Apply(new([new("moi/travail.md", "Travail", "Client actuel", "Philippe travaille chez BSCA.", turn.Said)], [], []), new("s", "/x", [turn]), [turn], new HashSet<string> { "moi/travail.md" });
+            var turn = new Turn(At.AddDays(i), $"En ce moment je travaille chez Acme, semaine {i}", "");
+            capture.Apply(new([new("moi/travail.md", "Travail", "Client actuel", "Ada travaille chez Acme.", turn.Said)], [], []), new("s", "/x", [turn]), [turn], new HashSet<string> { "moi/travail.md" });
         }
 
         var quotes = Rules.Quotes(t.Vault.Load("moi/travail.md").Body, "Citations");
         Assert.Equal(5, quotes.Count);
-        Assert.Equal("- 2027-01-03 : « En ce moment je travaille chez BSCA, semaine 6 »", quotes[^1]);
+        Assert.Equal("- 2027-01-03 : « En ce moment je travaille chez Acme, semaine 6 »", quotes[^1]);
     }
 
     [Fact]
@@ -145,18 +145,27 @@ public class CaptureTests
     public void Excluded_projects_never_reach_the_model()
     {
         using var t = new TestVault(git: false);
-        var o = t.Options with { Exclude = ["bsca"] };
-        t.Transcript("s1", Human("secret client").Replace("/x/koine", "/repo/bsca/rs-ops"));
+        var o = t.Options with { Exclude = ["acme"] };
+        t.Transcript("s1", Human("secret client").Replace("/x/koine", "/repo/acme/ops"));
         var fake = new FakeExtractor(o);
         new Capture(o, t.Vault, t.Log, fake).RunNow(At.AddDays(-1), 5, false, default);
         Assert.Empty(fake.Prompts);
     }
 
     [Fact]
+    public void The_vault_says_what_its_own_folders_hold()
+    {
+        using var t = new TestVault(git: false);
+        Assert.DoesNotContain("Dossiers propres", Capture.Layout(t.Vault));
+        t.Vault.SaveText("rangement.txt", "- groupe/ : les concerts\n");
+        Assert.EndsWith("prioritaires :\n- groupe/ : les concerts", Capture.Layout(t.Vault));
+    }
+
+    [Fact]
     public void Import_is_idempotent_and_never_replaces_a_known_fact()
     {
         using var t = new TestVault(git: false);
-        t.Remember("moi/ville.md", "Waremme", At);
+        t.Remember("moi/ville.md", "Namur", At);
         var source = Path.Combine(t.Options.StateDir, "garry");
         Directory.CreateDirectory(source);
         File.WriteAllText(Path.Combine(source, "a.md"), "Bruxelles");
@@ -166,14 +175,14 @@ public class CaptureTests
         importer.Folder(source, "Garry", At.AddMonths(-10), _ => { }, default);
         Assert.Single(fake.Prompts);
         var note = t.Vault.Load("moi/ville.md");
-        Assert.StartsWith("Waremme", note.Body);
+        Assert.StartsWith("Namur", note.Body);
         Assert.Contains("Import Garry, 2026-02", note.Body);
         Assert.Equal(At, note.Updated);
     }
 
     [Theory]
     [InlineData("-Users-x-Repositories-dotnet-Koine", "projets/koine")]
-    [InlineData("-Users-x-Repositories-phmatray-private-atypical-craft", "projets/atypical-craft")]
+    [InlineData("-Users-x-Repositories-ada-private-my-craft", "projets/my-craft")]
     [InlineData("-Users-x-Repositories-GameboyEmulator", "projets/gameboyemulator")]
     public void Memories_of_a_deleted_clone_go_to_the_folder_of_its_repository(string folder, string expected)
     {

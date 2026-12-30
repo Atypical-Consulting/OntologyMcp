@@ -59,7 +59,7 @@ public class RulesTests
         var critical = Rules.New("Ne supprime jamais avant d'avoir le remplacement", "", "", "- x", "koine", DateTimeOffset.UnixEpoch, "test");
         critical.Tags.Add("level:critical");
         t.Vault.Save(critical);
-        t.Vault.Save(Rules.New("Règle d'un autre projet", "", "", "- x", "horizon-hub", DateTimeOffset.UtcNow, "test"));
+        t.Vault.Save(Rules.New("Règle d'un autre projet", "", "", "- x", "hub", DateTimeOffset.UtcNow, "test"));
         IndexBuilder.Rebuild(t.Vault);
 
         var (text, loaded) = ContextBuilder.Build(t.Vault, new("koine", "projets/koine", ["koine", "global"]));
@@ -90,14 +90,14 @@ public class RulesTests
     public void Ways_of_working_are_pointed_to_only_where_they_apply()
     {
         using var t = new TestVault(git: false);
-        foreach (var path in new[] { "projets/koine/methode.md", "projets/koine/methode-studio.md", "projets/koine/ci.md", "projets/ducky/methode.md", "technique/methode/git.md", "bsca/methode.md" })
+        foreach (var path in new[] { "projets/koine/methode.md", "projets/koine/methode-studio.md", "projets/koine/ci.md", "projets/ducky/methode.md", "technique/methode/git.md", "acme/methode.md" })
             t.Vault.Save(new Note { Path = path, Title = "X", Description = "d", Body = "x" });
         IndexBuilder.Rebuild(t.Vault);
 
         Assert.Contains(" : projets/koine/methode-studio.md, projets/koine/methode.md, technique/methode/git.md\n",
             ContextBuilder.Build(t.Vault, Project.Of(t.Vault.Paths(), "https://github.com/a/koine", "/src/koine")).Text);
-        Assert.Contains(" : bsca/methode.md, technique/methode/git.md\n",
-            ContextBuilder.Build(t.Vault, Project.Of(t.Vault.Paths(), "https://bsca.ghe.com/a/scheduler", "/src/scheduler")).Text);
+        Assert.Contains(" : acme/methode.md, technique/methode/git.md\n",
+            ContextBuilder.Build(t.Vault, Project.Of(t.Vault.Paths(), "https://acme.ghe.com/a/scheduler", "/src/scheduler")).Text);
         Assert.DoesNotContain("Façons de travailler", ContextBuilder.Build(t.Vault, new(null, "", ["global"])).Text);
     }
 

@@ -10,13 +10,13 @@ namespace OntologyMcp.Tools;
 public sealed class OntologyTools(Vault vault, LoadLog log, BackgroundLoop loop, McpServer server)
 {
     [McpServerTool(Name = "search", ReadOnly = true)]
-    [Description("Find notes and rules about Philippe, his company, projects and preferences. Returns paths and one-line descriptions; then read only the useful one.")]
+    [Description("Find notes and rules about the user, their company, projects and preferences. Returns paths and one-line descriptions; then read only the useful one.")]
     public string Search([Description("Words to look for, French or English")] string query)
     {
         var notes = vault.All();
         var hits = Services.Search.Find(notes, query);
         var terms = Vocabulary.Named(notes, query);
-        return (terms.Count == 0 ? "" : $"Vocabulaire de Philippe :\n{string.Join("\n", terms.Select(t => t.Line))}\n\n")
+        return (terms.Count == 0 ? "" : $"Vocabulaire de l'utilisateur :\n{string.Join("\n", terms.Select(t => t.Line))}\n\n")
             + (hits.Count == 0
                 ? "Aucun résultat."
                 : string.Join("\n", hits.Select(h => $"- {h.Path} : {h.Title}" + (h.Description is null ? "" : $" ({h.Description})"))));
@@ -65,13 +65,13 @@ public sealed class OntologyTools(Vault vault, LoadLog log, BackgroundLoop loop,
     });
 
     [McpServerTool(Name = "record_correction")]
-    [Description("Call as soon as Philippe corrects you or states how work must be done. Turns the correction into a rule for every agent. If it repeats an existing rule, pass repeats: the rule is then escalated.")]
+    [Description("Call as soon as the user corrects you or states how work must be done. Turns the correction into a rule for every agent. If it repeats an existing rule, pass repeats: the rule is then escalated.")]
     public string RecordCorrection(
         [Description("The rule, one imperative sentence")] string rule,
         [Description("What happened and why it matters")] string context,
         [Description("How to apply it next time")] string application,
-        [Description("Philippe's exact words")] string quote,
-        [Description("The project name when it only holds there; 'technique' for code, git and tools; 'agents' for fleets of sub-agents; 'maison', 'entreprise' or 'chaine' for those subjects; 'global' only if it holds for any task")] string scope,
+        [Description("The user's exact words")] string quote,
+        [Description("The project name when it only holds there; 'technique' for code, git and tools; 'agents' for fleets of sub-agents; another folder of the vault ('maison', 'entreprise'…) for that subject; 'global' only if it holds for any task")] string scope,
         [Description("File name of the existing rule this restates")] string? repeats = null,
         [Description("True when the similar rules returned by a first call are different")] bool isNew = false) => Guard(() =>
     {

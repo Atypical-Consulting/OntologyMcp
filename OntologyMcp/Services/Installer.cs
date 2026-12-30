@@ -44,7 +44,7 @@ internal static class Installer
                 steps.Add(("claude mcp add --scope user ontology -- ontology-mcp", () => Must("claude", "mcp", "add", "--scope", "user", "ontology", "--", "ontology-mcp")));
         }
 
-        var pointer = $"\n## Contexte de Philippe\n\nLis `{Path.Combine(vault.Root, Vault.Map)}` au début de chaque session, puis `{Path.Combine(vault.Root, "memory", "memory.md")}` : ce sont ses règles.\n";
+        var pointer = $"\n## Contexte de l'utilisateur\n\nLis `{Path.Combine(vault.Root, Vault.Map)}` au début de chaque session, puis `{Path.Combine(vault.Root, "memory", "memory.md")}` : ce sont ses règles.\n";
         foreach (var dir in new[] { Path.Combine(home, ".codex"), Path.Combine(home, ".config", "opencode") }.Where(d => allAgents && Directory.Exists(d)))
         {
             var agents = Path.Combine(dir, "AGENTS.md");

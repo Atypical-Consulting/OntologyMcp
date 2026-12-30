@@ -27,7 +27,7 @@ public static partial class Rules
     public static string ScopeOf(Note n) =>
         n.Tags.FirstOrDefault(t => t.StartsWith("scope:", StringComparison.Ordinal))?["scope:".Length..] ?? Global;
 
-    /// <summary>How many times Philippe had to give this correction.</summary>
+    /// <summary>How many times the user had to give this correction.</summary>
     public static int Count(Note n) => Occurrences(n).Count;
 
     /// <summary>Call inside <see cref="Vault.Write{T}"/>.</summary>

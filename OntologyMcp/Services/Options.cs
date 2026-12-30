@@ -20,7 +20,7 @@ public sealed record Options
         "--tools", "", "--output-format", "json", "--json-schema", "{schema}"
     ];
 
-    /// <summary>Vault folders that capture and import never touch, e.g. "bsca".</summary>
+    /// <summary>Vault folders that capture and import never touch, e.g. "acme".</summary>
     public string[] Exclude { get; init; } = [];
 
     public bool Capture { get; init; } = true;
