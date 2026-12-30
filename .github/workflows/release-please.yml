@@ -73,8 +73,11 @@ jobs:
             sleep 30
           done
           echo "::error::NuGet does not serve $VERSION after 20 minutes"; exit 1
+      # Pinned: "latest" has no files for the first minutes of each of their releases.
       - name: Publish to the MCP Registry
         run: |
-          curl -sfL https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz | tar xz mcp-publisher
+          curl -sSfL --retry 3 -o publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.59/mcp-publisher_linux_amd64.tar.gz
+          echo "e0ba114f5b674f9284de511a88103fbd9a3ec0020c036638ac755adca86e9808  publisher.tar.gz" | sha256sum -c
+          tar xzf publisher.tar.gz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish .mcp/server.json
