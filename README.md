@@ -39,6 +39,7 @@ Notes stay under 6 KB. `## Citations` keeps the last five sentences of the owner
   one commit. Notes that look like they hold a secret are refused, and so is a rewrite that drops the numbers, dates,
   `code` or links of a note (capture adds its text to the note instead).
 - **Speak your language.** `moi/vocabulaire.md`, in the vault, links your words to those of the notes: `- k3s : kubernetes, k8s. Definition.`
+- **Arrange.** `rangement.txt`, in the vault and optional, says what your own folders hold, one line each: `- band/ : gigs and songs`.
 - **Refuse.** `interdits.txt`, in the vault, lists commands Claude Code must refuse, one permission rule per line
   (`Bash(tmutil deletelocalsnapshots*)`). `init --yes` adds them to each machine.
 - **Background.** Every ten minutes and after each tool write, the server syncs with the remote. It also reads

@@ -18,7 +18,7 @@ public class SyncTests
         windows.Git("reset", "-q", "--hard", "origin/main");
 
         // Both edit the same fact offline, and each adds its own.
-        windows.Remember("moi/ville.md", "Waremme", Monday.AddDays(2));
+        windows.Remember("moi/ville.md", "Namur", Monday.AddDays(2));
         windows.Remember("maison/reseau.md", "wifi", Monday);
         mac.Remember("moi/ville.md", "Liège", Monday.AddDays(1));
         mac.Remember("entreprise/tva.md", "tva", Monday);
@@ -28,7 +28,7 @@ public class SyncTests
 
         foreach (var t in new[] { mac, windows })
         {
-            Assert.Equal("Waremme\n", t.Vault.Load("moi/ville.md").Body);
+            Assert.Equal("Namur\n", t.Vault.Load("moi/ville.md").Body);
             Assert.True(t.Vault.Exists("maison/reseau.md") && t.Vault.Exists("entreprise/tva.md"));
             Assert.Empty(Linter.Run(t.Vault));
             Assert.Equal("", t.Git("status", "--porcelain"));

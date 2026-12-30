@@ -8,8 +8,8 @@ public static class ContextBuilder
     /// <summary>Claude Code moves anything over 10,000 characters to a file; stay below.</summary>
     public const int Budget = 9500;
 
-    /// <summary>Put before the text for a sub-agent, which cannot talk to Philippe.</summary>
-    public const string ForSubagent = "Tu es un sous-agent : applique ces règles à ta tâche. Ce qui demande l'accord de Philippe, ne le fais pas, signale-le à l'agent principal.\n";
+    /// <summary>Put before the text for a sub-agent, which cannot talk to the user.</summary>
+    public const string ForSubagent = "Tu es un sous-agent : applique ces règles à ta tâche. Ce qui demande l'accord de l'utilisateur, ne le fais pas, signale-le à l'agent principal.\n";
 
     /// <summary>
     /// Claude Code caps each hook, not their sum: a second hook asks for part 2, the rules that did not fit in part 1.
@@ -23,16 +23,16 @@ public static class ContextBuilder
             .ThenByDescending(r => r.Updated).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
 
         var first = Page(rules, $"""
-            # Contexte de Philippe (OntologyMcp)
+            # Contexte de l'utilisateur (OntologyMcp)
             Coffre : {vault.Root}. Ouvre une fiche seulement si la tâche en a besoin : carte ci-dessous, puis `_index.md`, puis la fiche.
-            Si Philippe te corrige, appelle `record_correction` tout de suite. Fait durable nouveau : `remember`.
+            Si l'utilisateur te corrige, appelle `record_correction` tout de suite. Fait durable nouveau : `remember`.
 
             ## Règles à suivre (détail dans {Vault.Rules}/)
 
             """, ShortMap(vault, project), "suite dans un second bloc, sinon ");
         if (part == 1) return first;
         var rest = rules.Skip(first.Loaded.Count).ToList();
-        return rest.Count == 0 ? ("", []) : Page(rest, "# Contexte de Philippe (OntologyMcp), suite des règles à suivre\n", "", "");
+        return rest.Count == 0 ? ("", []) : Page(rest, "# Contexte de l'utilisateur (OntologyMcp), suite des règles à suivre\n", "", "");
     }
 
     // Projects are listed by name only: the current one is resolved, the others are found through the map.

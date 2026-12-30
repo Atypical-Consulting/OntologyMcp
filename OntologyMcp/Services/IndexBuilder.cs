@@ -9,14 +9,14 @@ namespace OntologyMcp.Services;
 internal static class IndexBuilder
 {
     private const string Preamble = """
-        # Carte du contexte de Philippe
+        # Carte du contexte de l'utilisateur
 
         Contexte personnel partagé entre agents et machines. Pour trouver une information, deux sauts suffisent :
         1. choisis une ligne ci-dessous et ouvre son routeur (`_index.md`) ;
         2. ouvre le seul fichier utile. N'ouvre rien « au cas où ».
 
         Règles à respecter partout : [memory/memory.md](memory/memory.md). Celles d'un projet sont liées sur sa ligne.
-        Une correction de Philippe devient une règle dans `memory/`, elle ne doit jamais être redonnée.
+        Une correction de l'utilisateur devient une règle dans `memory/`, elle ne doit jamais être redonnée.
         Les index sont générés par `ontology-mcp` : modifie les fiches, pas les index.
 
         """;

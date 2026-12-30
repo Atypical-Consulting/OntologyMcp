@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace OntologyMcp.Services;
 
-/// <summary>One thing Philippe typed, with the end of what he was answering to.</summary>
+/// <summary>One thing the user typed, with the end of what they were answering to.</summary>
 public sealed record Turn(DateTimeOffset At, string Said, string Before);
 
 public sealed record Conversation(string Session, string Cwd, IReadOnlyList<Turn> Turns);
@@ -86,7 +86,7 @@ public static partial class ClaudeTranscriptReader
 
     private static bool True(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
 
-    // Text pasted or injected into a message was not written by Philippe.
+    // Text pasted or injected into a message was not written by the user.
     [GeneratedRegex(@"<(pasted_content|system-reminder|task-notification|local-command-stdout)\b[^>]*>.*?</\1[^>]*>", RegexOptions.Singleline)]
     private static partial Regex Injected();
 

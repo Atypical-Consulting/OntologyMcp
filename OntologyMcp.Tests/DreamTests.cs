@@ -25,7 +25,7 @@ public class DreamTests
     }
 
     [Fact]
-    public void A_dream_keeps_every_quote_and_never_redoes_a_merge_philippe_reverted()
+    public void A_dream_keeps_every_quote_and_never_redoes_a_merge_the_user_reverted()
     {
         using var t = new TestVault();
         var a = Rule(t, "Attends la CI verte", "attends que la CI passe", "projet-a");
