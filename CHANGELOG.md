@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/Atypical-Consulting/OntologyMcp/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### Features
+
+* publish to NuGet and the MCP Registry on release ([#12](https://github.com/Atypical-Consulting/OntologyMcp/issues/12)) ([1a00d01](https://github.com/Atypical-Consulting/OntologyMcp/commit/1a00d01606523666b91e0a743f64874dc3d9b78a))
+* work for any owner, not only the author ([#11](https://github.com/Atypical-Consulting/OntologyMcp/issues/11)) ([9d952eb](https://github.com/Atypical-Consulting/OntologyMcp/commit/9d952eb9257b3ae758891c2ecd92b76da08543c7))
+
 ## [0.2.0](https://github.com/Atypical-Consulting/OntologyMcp/commits/v0.2.0) (2026-12-29)
 
 
